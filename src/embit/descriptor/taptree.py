@@ -25,31 +25,16 @@ class TapLeaf(DescriptorBase):
 
     @property
     def keys(self):
-        return self.miniscript.keys
+        pass
 
     def derive(self, *args, **kwargs):
-        if self.miniscript is None:
-            return type(self)(None, version=self.version)
-        return type(self)(
-            self.miniscript.derive(*args, **kwargs),
-            self.version,
-        )
+        pass
 
     def branch(self, *args, **kwargs):
-        if self.miniscript is None:
-            return type(self)(None, version=self.version)
-        return type(self)(
-            self.miniscript.branch(*args, **kwargs),
-            self.version,
-        )
+        pass
 
     def to_public(self, *args, **kwargs):
-        if self.miniscript is None:
-            return type(self)(None, version=self.version)
-        return type(self)(
-            self.miniscript.to_public(*args, **kwargs),
-            self.version,
-        )
+        pass
 
 
 def _tweak_helper(tree):
@@ -89,12 +74,7 @@ class TapTree(DescriptorBase):
 
     @property
     def keys(self):
-        if self.tree is None:
-            return []
-        if isinstance(self.tree, TapLeaf):
-            return self.tree.keys
-        left, right = self.tree
-        return left.keys + right.keys
+        pass
 
     @classmethod
     def read_from(cls, s):
@@ -117,30 +97,13 @@ class TapTree(DescriptorBase):
         return cls(ms)
 
     def derive(self, *args, **kwargs):
-        if self.tree is None:
-            return type(self)(None)
-        if isinstance(self.tree, TapLeaf):
-            return type(self)(self.tree.derive(*args, **kwargs))
-        left, right = self.tree
-        return type(self)((left.derive(*args, **kwargs), right.derive(*args, **kwargs)))
+        pass
 
     def branch(self, *args, **kwargs):
-        if self.tree is None:
-            return type(self)(None)
-        if isinstance(self.tree, TapLeaf):
-            return type(self)(self.tree.branch(*args, **kwargs))
-        left, right = self.tree
-        return type(self)((left.branch(*args, **kwargs), right.branch(*args, **kwargs)))
+        pass
 
     def to_public(self, *args, **kwargs):
-        if self.tree is None:
-            return type(self)(None)
-        if isinstance(self.tree, TapLeaf):
-            return type(self)(self.tree.to_public(*args, **kwargs))
-        left, right = self.tree
-        return type(self)(
-            (left.to_public(*args, **kwargs), right.to_public(*args, **kwargs))
-        )
+        pass
 
     def __str__(self):
         if self.tree is None:

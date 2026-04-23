@@ -33,30 +33,12 @@ def rs1024_verify_checksum(cs, data):
 
 
 def rs1024_create_checksum(cs, data):
-    values = [x for x in cs] + data
-    polymod = rs1024_polymod(values + [0, 0, 0]) ^ 1
-    return [(polymod >> 10 * (2 - i)) & 1023 for i in range(3)]
+    pass
 
 
 # function for encryption/decryption
 def _crypt(payload, id, exponent, passphrase, indices):
-    if len(payload) % 2:
-        raise ValueError("payload should be an even number of bytes")
-    else:
-        half = len(payload) // 2
-    left = payload[:half]
-    right = payload[half:]
-    salt = b"shamir" + id.to_bytes(2, "big")
-    for i in indices:
-        f = hashlib.pbkdf2_hmac(
-            "sha256",
-            i + passphrase,
-            salt + right,
-            2500 << exponent,
-            half,
-        )
-        left, right = right, bytes(x ^ y for x, y in zip(left, f))
-    return right + left
+    pass
 
 
 class Share:
@@ -130,26 +112,7 @@ class Share:
         )
 
     def mnemonic(self):
-        all_bits = (self.id << 5) | self.exponent
-        all_bits <<= 4
-        all_bits |= self.group_index
-        all_bits <<= 4
-        all_bits |= self.group_threshold - 1
-        all_bits <<= 4
-        all_bits |= self.group_count - 1
-        all_bits <<= 4
-        all_bits |= self.member_index
-        all_bits <<= 4
-        all_bits |= self.member_threshold - 1
-        padding = 10 - self.share_bit_length % 10
-        all_bits <<= padding + self.share_bit_length
-        all_bits |= self.value
-        num_words = 4 + (padding + self.share_bit_length) // 10
-        indices = [
-            (all_bits >> 10 * (num_words - i - 1)) & 1023 for i in range(num_words)
-        ]
-        checksum = rs1024_create_checksum(b"shamir", indices)
-        return " ".join([SLIP39_WORDS[index] for index in indices + checksum])
+        pass
 
 
 class ShareSet:
@@ -204,42 +167,17 @@ class ShareSet:
 
     def decrypt(self, secret, passphrase=b""):
         # decryption does the reverse of encryption
-        indices = (b"\x03", b"\x02", b"\x01", b"\x00")
-        return _crypt(secret, self.id, self.exponent, passphrase, indices)
+        pass
 
     @classmethod
     def encrypt(cls, payload, id, exponent, passphrase=b""):
         # encryption goes from 0 to 3 in bytes
-        indices = (b"\x00", b"\x01", b"\x02", b"\x03")
-        return _crypt(payload, id, exponent, passphrase, indices)
+        pass
 
     @classmethod
     def interpolate(cls, x, share_data):
         """Gets the y value at a particular x"""
-        # we're using the LaGrange formula
-        # https://github.com/satoshilabs/slips/blob/master/slip-0039/lagrange.png
-        # the numerator of the multiplication part is what we're pre-computing
-        # (x - x_i) 0<=i<=m where x_i is each x in the share
-        # we don't store this, but the log of this
-        # and exponentiate later
-        log_product = sum(cls.log2[share_x ^ x] for share_x, _ in share_data)
-        # the y value that we want is stored in result
-        result = bytes(len(share_data[0][1]))
-        for share_x, share_bytes in share_data:
-            # we have to subtract the current x - x_i since
-            # the formula is for j where j != i
-            log_numerator = log_product - cls.log2[share_x ^ x]
-            # the denominator we can just sum because we cheated and made
-            # log(0) = 0 which will happen when i = j
-            log_denominator = sum(
-                cls.log2[share_x ^ other_x] for other_x, _ in share_data
-            )
-            log = (log_numerator - log_denominator) % 255
-            result = bytes(
-                c ^ (cls.exp[(cls.log2[y] + log) % 255] if y > 0 else 0)
-                for y, c in zip(share_bytes, result)
-            )
-        return result
+        pass
 
     @classmethod
     def digest(cls, r, shared_secret):
@@ -248,73 +186,16 @@ class ShareSet:
     @classmethod
     def recover_secret(cls, share_data):
         """return a shared secret from a list of shares"""
-        shared_secret = cls.interpolate(255, share_data)
-        digest_share = cls.interpolate(254, share_data)
-        digest = digest_share[:4]
-        random = digest_share[4:]
-        if digest != cls.digest(random, shared_secret):
-            raise ValueError("Digest does not match secret")
-        return shared_secret
+        pass
 
     def recover(self, passphrase=b""):
         """recover a shared secret from the current group of shares"""
-        # group by group index
-        groups = [[] for _ in range(self.group_count)]
-        for share in self.shares:
-            groups[share.group_index].append(share)
-        # gather share data of each group
-        share_data = []
-        for i, group in enumerate(groups):
-            if len(group) == 0:
-                continue
-            member_thresholds = {share.member_threshold for share in group}
-            if len(member_thresholds) != 1:
-                raise ValueError("Member thresholds should be the same within a group")
-            member_threshold = member_thresholds.pop()
-            if member_threshold == 1:
-                share_data.append((i, group[0].bytes))
-            elif member_threshold > len(group):
-                raise ValueError("Not enough shares")
-            else:
-                member_data = [(share.member_index, share.bytes) for share in group]
-                share_data.append((i, self.recover_secret(member_data)))
-        if self.group_threshold == 1:
-            return self.decrypt(share_data[0][1], passphrase)
-        elif self.group_threshold > len(share_data):
-            raise ValueError("Not enough shares")
-        shared_secret = self.recover_secret(share_data)
-        return self.decrypt(shared_secret, passphrase)
+        pass
 
     @classmethod
     def split_secret(cls, secret, k, n, randint=secure_randint):
         """Split secret into k-of-n shares"""
-        if n < 1:
-            raise ValueError("N is too small, must be at least 1")
-        if n > 16:
-            raise ValueError("N is too big, must be 16 or less")
-        if k < 1:
-            raise ValueError("K is too small, must be at least 1")
-        if k > n:
-            raise ValueError("K is too big, K <= N")
-        num_bytes = len(secret)
-        if num_bytes not in (16, 32):
-            raise ValueError("secret should be 128 bits or 256 bits")
-        if k == 1:
-            return [(0, secret)]
-        else:
-            r = bytes(randint(0, 255) for _ in range(num_bytes - 4))
-            digest = cls.digest(r, secret)
-            digest_share = digest + r
-            share_data = [
-                (i, bytes(randint(0, 255) for _ in range(num_bytes)))
-                for i in range(k - 2)
-            ]
-            more_data = share_data.copy()
-            share_data.append((254, digest_share))
-            share_data.append((255, secret))
-            for i in range(k - 2, n):
-                more_data.append((i, cls.interpolate(i, share_data)))
-        return more_data
+        pass
 
     @classmethod
     def generate_shares(
@@ -323,40 +204,12 @@ class ShareSet:
         """Takes a BIP39 mnemonic along with k, n, passphrase and exponent.
         Returns a list of SLIP39 mnemonics, any k of of which, along with the passphrase, recover the secret
         """
-        # convert mnemonic to a shared secret
-        secret = mnemonic_to_bytes(mnemonic)
-        num_bits = len(secret) * 8
-        if num_bits not in (128, 256):
-            raise ValueError("mnemonic must be 12 or 24 words")
-        # generate id
-        id = randint(0, 32767)
-        # encrypt secret with passphrase
-        encrypted = cls.encrypt(secret, id, exponent, passphrase)
-        # split encrypted payload and create shares
-        shares = []
-        data = cls.split_secret(encrypted, k, n, randint=randint)
-        for group_index, share_bytes in data:
-            share = Share(
-                share_bit_length=num_bits,
-                id=id,
-                exponent=exponent,
-                group_index=group_index,
-                group_threshold=k,
-                group_count=n,
-                member_index=0,
-                member_threshold=1,
-                value=int.from_bytes(share_bytes, "big"),
-            )
-            shares.append(share.mnemonic())
-        return shares
+        pass
 
     @classmethod
     def recover_mnemonic(cls, share_mnemonics, passphrase=b""):
         """Recovers the BIP39 mnemonic from a bunch of SLIP39 mnemonics"""
-        shares = [Share.parse(m) for m in share_mnemonics]
-        share_set = ShareSet(shares)
-        secret = share_set.recover(passphrase)
-        return mnemonic_from_bytes(secret)
+        pass
 
 
 ShareSet._load()

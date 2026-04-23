@@ -109,7 +109,7 @@ class Proof(EmbitBase):
 
     @property
     def is_empty(self):
-        return len(self.data) == 0
+        pass
 
     def write_to(self, stream):
         res = stream.write(compact.to_bytes(len(self.data)))
@@ -164,12 +164,7 @@ class TxInWitness(EmbitBase):
 
     @property
     def is_empty(self):
-        return (
-            self.amount_proof.is_empty
-            and self.token_proof.is_empty
-            and len(self.script_witness.items) == 0
-            and len(self.pegin_witness.items) == 0
-        )
+        pass
 
     @classmethod
     def read_from(cls, stream):
@@ -195,7 +190,7 @@ class TxOutWitness(EmbitBase):
 
     @property
     def is_empty(self):
-        return self.surjection_proof.is_empty and self.range_proof.is_empty
+        pass
 
     @classmethod
     def read_from(cls, stream):
@@ -210,13 +205,7 @@ class LTransaction(Transaction):
 
     @property
     def has_witness(self):
-        for inp in self.vin:
-            if not inp.witness.is_empty:
-                return True
-        for out in self.vout:
-            if not out.witness.is_empty:
-                return True
-        return False
+        pass
 
     def write_to(self, stream):
         """Returns the byte serialization of the transaction"""
@@ -238,18 +227,7 @@ class LTransaction(Transaction):
         return res
 
     def hash(self):
-        h = hashlib.sha256()
-        h.update(self.version.to_bytes(4, "little"))
-        h.update(b"\x00")
-        h.update(compact.to_bytes(len(self.vin)))
-        for inp in self.vin:
-            h.update(inp.serialize())
-        h.update(compact.to_bytes(len(self.vout)))
-        for out in self.vout:
-            h.update(out.serialize())
-        h.update(self.locktime.to_bytes(4, "little"))
-        hsh = hashlib.sha256(h.digest()).digest()
-        return hsh
+        pass
 
     @classmethod
     def read_vout(cls, stream, idx):
@@ -311,30 +289,13 @@ class LTransaction(Transaction):
         return cls(version=ver, vin=vin, vout=vout, locktime=locktime)
 
     def hash_issuances(self):
-        h = hashlib.sha256()
-        for vin in self.vin:
-            if vin.has_issuance:
-                vin.asset_issuance.hash_to(h)
-            else:
-                h.update(b"\x00")
-        return h.digest()
+        pass
 
     def hash_rangeproofs(self):
-        if self._hash_rangeproofs is None:
-            h = hashlib.sha256()
-            for out in self.vout:
-                h.update(out.witness.range_proof.serialize())
-                h.update(out.witness.surjection_proof.serialize())
-            self._hash_rangeproofs = h.digest()
-        return self._hash_rangeproofs
+        pass
 
     def hash_outputs(self):
-        if self._hash_outputs is None:
-            h = hashlib.sha256()
-            for out in self.vout:
-                h.update(out.serialize())
-            self._hash_outputs = h.digest()
-        return self._hash_outputs
+        pass
 
     def sighash_segwit(
         self,
@@ -343,55 +304,7 @@ class LTransaction(Transaction):
         value,
         sighash=(LSIGHASH.ALL | LSIGHASH.RANGEPROOF),
     ):
-        if input_index < 0 or input_index >= len(self.vin):
-            raise LTransactionError("Invalid input index")
-        sh, anyonecanpay, hash_rangeproofs = LSIGHASH.check(sighash)
-        inp = self.vin[input_index]
-        zero = b"\x00" * 32  # for sighashes
-        h = hashlib.sha256()
-        h.update(self.version.to_bytes(4, "little"))
-        if anyonecanpay:
-            h.update(zero)
-        else:
-            h.update(hashlib.sha256(self.hash_prevouts()).digest())
-        if anyonecanpay or sh in [SIGHASH.NONE, SIGHASH.SINGLE]:
-            h.update(zero)
-        else:
-            h.update(hashlib.sha256(self.hash_sequence()).digest())
-        h.update(hashlib.sha256(self.hash_issuances()).digest())
-        h.update(bytes(reversed(inp.txid)))
-        h.update(inp.vout.to_bytes(4, "little"))
-        h.update(script_pubkey.serialize())
-        if isinstance(value, int):
-            h.update(b"\x01" + value.to_bytes(8, "big"))
-        else:
-            h.update(value)
-        h.update(inp.sequence.to_bytes(4, "little"))
-        if inp.has_issuance:
-            inp.asset_issuance.hash_to(h)
-        if not (sh in [SIGHASH.NONE, SIGHASH.SINGLE]):
-            h.update(hashlib.sha256(self.hash_outputs()).digest())
-            if hash_rangeproofs:
-                h.update(hashlib.sha256(self.hash_rangeproofs()).digest())
-        elif sh == SIGHASH.SINGLE and input_index < len(self.vout):
-            h.update(
-                hashlib.sha256(
-                    hashlib.sha256(self.vout[input_index].serialize()).digest()
-                ).digest()
-            )
-            if hash_rangeproofs:
-                h.update(
-                    hashlib.sha256(
-                        hashlib.sha256(
-                            self.vout[input_index].witness.serialize()
-                        ).digest()
-                    ).digest()
-                )
-        else:
-            h.update(zero)
-        h.update(self.locktime.to_bytes(4, "little"))
-        h.update(sighash.to_bytes(4, "little"))
-        return hashlib.sha256(h.digest()).digest()
+        pass
 
 
 class AssetIssuance(EmbitBase):
@@ -414,10 +327,7 @@ class AssetIssuance(EmbitBase):
         return cls(nonce, entropy, amount_commitment, token_commitment)
 
     def hash_to(self, h):
-        h.update(self.nonce)
-        h.update(self.entropy)
-        h.update(write_commitment(self.amount_commitment))
-        h.update(write_commitment(self.token_commitment))
+        pass
 
     def write_to(self, stream):
         res = stream.write(self.nonce)
@@ -485,7 +395,7 @@ class LTransactionInput(TransactionInput):
 
     @property
     def has_issuance(self):
-        return self.asset_issuance is not None
+        pass
 
 
 class LTransactionOutput(TransactionOutput):
@@ -517,7 +427,7 @@ class LTransactionOutput(TransactionOutput):
 
     @property
     def is_blinded(self):
-        return self.ecdh_pubkey is not None
+        pass
 
     def unblind(self, blinding_key, message_length=64):
         """

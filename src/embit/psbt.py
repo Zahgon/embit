@@ -83,11 +83,7 @@ class PSBTScope(EmbitBase):
 
     def parse_unknowns(self):
         # go through all the unknowns and parse them
-        for k in list(self.unknown):
-            s = BytesIO()
-            ser_string(s, self.unknown[k])
-            s.seek(0)
-            self.read_value(s, k)
+        pass
 
     def read_value(self, stream, key, *args, **kwargs):
         # separator
@@ -217,11 +213,11 @@ class InputScope(PSBTScope):
     @property
     def is_verified(self):
         """Check if prev txid was verified using non_witness_utxo. See `verify()`"""
-        return self._verified
+        pass
 
     @property
     def is_taproot(self):
-        return self.utxo.script_pubkey.script_type() == "p2tr"
+        pass
 
     def verify(self, ignore_missing=False):
         """Verifies the hash of previous transaction provided in non_witness_utxo.
@@ -230,20 +226,7 @@ class InputScope(PSBTScope):
         https://blog.trezor.io/details-of-firmware-updates-for-trezor-one-version-1-9-1-and-trezor-model-t-version-2-3-1-1eba8f60f2dd
         For legacy txs we need to verify it to calculate fee.
         """
-        if self.non_witness_utxo or self._txhash:
-            txid = (
-                bytes(reversed(self._txhash))
-                if self._txhash
-                else self.non_witness_utxo.txid()
-            )
-            if self.txid == txid:
-                self._verified = True
-                return True
-            else:
-                raise PSBTError("Previous txid doesn't match non_witness_utxo txid")
-        if not ignore_missing:
-            raise PSBTError("Missing non_witness_utxo")
-        return False
+        pass
 
     def read_value(self, stream, k):
         # separator
@@ -656,37 +639,27 @@ class PSBT(EmbitBase):
         self.parse_unknowns()
 
     def parse_tx(self, tx):
-        self.tx_version = tx.version
-        self.locktime = tx.locktime
-        self.inputs = [self.PSBTIN_CLS(vin=vin) for vin in tx.vin]
-        self.outputs = [self.PSBTOUT_CLS(vout=vout) for vout in tx.vout]
+        pass
 
     @property
     def tx(self):
-        return self.TX_CLS(
-            version=self.tx_version or 2,
-            locktime=self.locktime or 0,
-            vin=[inp.vin for inp in self.inputs],
-            vout=[out.vout for out in self.outputs],
-        )
+        pass
 
     def sighash_segwit(self, *args, **kwargs):
-        return self.tx.sighash_segwit(*args, **kwargs)
+        pass
 
     def sighash_legacy(self, *args, **kwargs):
-        return self.tx.sighash_legacy(*args, **kwargs)
+        pass
 
     def sighash_taproot(self, *args, **kwargs):
-        return self.tx.sighash_taproot(*args, **kwargs)
+        pass
 
     @property
     def is_verified(self):
-        return all([inp.is_verified for inp in self.inputs])
+        pass
 
     def verify(self, ignore_missing=False):
-        for i, inp in enumerate(self.inputs):
-            inp.verify(ignore_missing)
-        return self.is_verified
+        pass
 
     def utxo(self, i):
         if self.inputs[i].is_verified:
@@ -699,9 +672,7 @@ class PSBT(EmbitBase):
         )
 
     def fee(self):
-        fee = sum([self.utxo(i).value for i in range(len(self.inputs))])
-        fee -= sum([out.value for out in self.tx.vout])
-        return fee
+        pass
 
     def write_to(self, stream) -> int:
         # magic bytes
@@ -750,13 +721,10 @@ class PSBT(EmbitBase):
         return cls.parse(raw, compress=compress)
 
     def to_base64(self):
-        return b2a_base64(self.serialize()).strip().decode()
+        pass
 
     def to_string(self, encoding="base64"):
-        if encoding == "base64":
-            return self.to_base64()
-        else:
-            return hexlify(self.serialize()).decode()
+        pass
 
     @classmethod
     def from_string(cls, s, compress=CompressMode.KEEP_ALL):
@@ -815,66 +783,10 @@ class PSBT(EmbitBase):
         return psbt
 
     def parse_unknowns(self):
-        for k in list(self.unknown):
-            # xpub field
-            if k[0] == 0x01:
-                xpub = bip32.HDKey.parse(k[1:])
-                self.xpubs[xpub] = DerivationPath.parse(self.unknown.pop(k))
-            elif k == b"\x02":
-                self.tx_version = int.from_bytes(self.unknown.pop(k), "little")
-            elif k == b"\x03":
-                self.locktime = int.from_bytes(self.unknown.pop(k), "little")
-            elif k == b"\x04":
-                if len(self.inputs) > 0:
-                    raise PSBTError("Inputs already initialized")
-                self.inputs = [
-                    self.PSBTIN_CLS()
-                    for _ in range(compact.from_bytes(self.unknown.pop(k)))
-                ]
-            elif k == b"\x05":
-                if len(self.outputs) > 0:
-                    raise PSBTError("Outputs already initialized")
-                self.outputs = [
-                    self.PSBTOUT_CLS()
-                    for _ in range(compact.from_bytes(self.unknown.pop(k)))
-                ]
+        pass
 
     def sighash(self, i, sighash=SIGHASH.ALL, **kwargs):
-        inp = self.inputs[i]
-
-        if inp.is_taproot:
-            values = [inp.utxo.value for inp in self.inputs]
-            scripts = [inp.utxo.script_pubkey for inp in self.inputs]
-            return self.sighash_taproot(
-                i,
-                script_pubkeys=scripts,
-                values=values,
-                sighash=sighash,
-                **kwargs,
-            )
-
-        value = inp.utxo.value
-        sc = inp.witness_script or inp.redeem_script or inp.utxo.script_pubkey
-
-        # detect if it is a segwit input
-        is_segwit = (
-            inp.witness_script
-            or inp.witness_utxo
-            or inp.utxo.script_pubkey.script_type() in {"p2wpkh", "p2wsh"}
-            or (
-                inp.redeem_script
-                and inp.redeem_script.script_type() in {"p2wpkh", "p2wsh"}
-            )
-        )
-        # convert to p2pkh according to bip143
-        if sc.script_type() == "p2wpkh":
-            sc = script.p2pkh_from_p2wpkh(sc)
-
-        if is_segwit:
-            h = self.sighash_segwit(i, sc, value, sighash=sighash)
-        else:
-            h = self.sighash_legacy(i, sc, sighash=sighash)
-        return h
+        pass
 
     def sign_input_with_tapkey(
         self,
@@ -884,52 +796,7 @@ class PSBT(EmbitBase):
         sighash=SIGHASH.DEFAULT,
     ) -> int:
         """Sign taproot input with key. Signs with internal or leaf key."""
-        # get input ourselves if not provided
-        inp = inp or self.inputs[input_index]
-        if not inp.is_taproot:
-            return 0
-        # check if key is internal key
-        pk = key.taproot_tweak(inp.taproot_merkle_root or b"")
-        if pk.xonly() in inp.utxo.script_pubkey.data:
-            h = self.sighash(
-                input_index,
-                sighash=sighash,
-            )
-            sig = pk.schnorr_sign(h)
-            sigdata = sig.serialize()
-            if sighash != SIGHASH.DEFAULT:
-                sigdata += bytes([sighash])
-            inp.taproot_key_sig = sigdata
-            inp.final_scriptwitness = Witness([sigdata])
-            # no need to sign anything else
-            return 1
-        counter = 0
-        # negate if necessary
-        pub = ec.PublicKey.from_xonly(key.xonly())
-        # iterate over leafs and sign
-        for ctrl, sc in inp.taproot_scripts.items():
-            if pub.xonly() not in sc:
-                continue
-            leaf_version = sc[-1]
-            script = Script(sc[:-1])
-            h = self.sighash(
-                input_index,
-                sighash=sighash,
-                ext_flag=1,
-                script=script,
-                leaf_version=leaf_version,
-            )
-            sig = key.schnorr_sign(h)
-            leaf = hashes.tagged_hash(
-                "TapLeaf", bytes([leaf_version]) + script.serialize()
-            )
-            sigdata = sig.serialize()
-            # append sighash if necessary
-            if sighash != SIGHASH.DEFAULT:
-                sigdata += bytes([sighash])
-            inp.taproot_sigs[(pub, leaf)] = sigdata
-            counter += 1
-        return counter
+        pass
 
     def sign_with(self, root, sighash=SIGHASH.DEFAULT) -> int:
         """
@@ -940,130 +807,4 @@ class PSBT(EmbitBase):
         so if PSBT is asking to sign with a different sighash this function won't sign.
         If you want to sign with sighashes provided in the PSBT - set sighash=None.
         """
-        counter = 0  # sigs counter
-        # check if it's a descriptor, and sign with all private keys in this descriptor
-        if hasattr(root, "keys"):
-            for k in root.keys:
-                if hasattr(k, "is_private") and k.is_private:
-                    counter += self.sign_with(k, sighash)
-            return counter
-
-        # if WIF - fingerprint is None
-        fingerprint = None
-        # if descriptor key
-        if hasattr(root, "origin"):
-            if not root.is_private:  # pubkey can't sign
-                return 0
-            if root.is_extended:  # use fingerprint only for HDKey
-                fingerprint = root.fingerprint
-            else:
-                root = root.key  # WIF key
-        # if HDKey
-        if not fingerprint and hasattr(root, "my_fingerprint"):
-            fingerprint = root.my_fingerprint
-
-        rootpub = root.get_public_key()
-        sec = rootpub.sec()
-        pkh = hashes.hash160(sec)
-
-        counter = 0
-        for i, inp in enumerate(self.inputs):
-            # SIGHASH.DEFAULT is only for taproot, fallback
-            # to SIGHASH.ALL for other inputs
-            required_sighash = sighash
-            if not inp.is_taproot and required_sighash == SIGHASH.DEFAULT:
-                required_sighash = SIGHASH.ALL
-
-            # check which sighash to use
-            inp_sighash = inp.sighash_type
-            if inp_sighash is None:
-                inp_sighash = required_sighash or SIGHASH.DEFAULT
-            if not inp.is_taproot and inp_sighash == SIGHASH.DEFAULT:
-                inp_sighash = SIGHASH.ALL
-
-            # if input sighash is set and is different from required sighash
-            # we don't sign this input
-            # except DEFAULT is functionally the same as ALL
-            if required_sighash is not None and inp_sighash != required_sighash:
-                if inp_sighash not in {
-                    SIGHASH.DEFAULT,
-                    SIGHASH.ALL,
-                } or required_sighash not in {SIGHASH.DEFAULT, SIGHASH.ALL}:
-                    continue
-
-            # get all possible derivations with matching fingerprint
-            bip32_derivations = OrderedDict()  # OrderedDict to keep order
-            if fingerprint:
-                # if taproot derivations are present add them
-                for pub in inp.taproot_bip32_derivations:
-                    (_leafs, derivation) = inp.taproot_bip32_derivations[pub]
-                    if derivation.fingerprint == fingerprint:
-                        # Add only if not already present
-                        if (pub, derivation) not in bip32_derivations:
-                            bip32_derivations[(pub, derivation)] = True
-
-                # segwit and legacy derivations
-                for pub in inp.bip32_derivations:
-                    derivation = inp.bip32_derivations[pub]
-                    if derivation.fingerprint == fingerprint:
-                        if (pub, derivation) not in bip32_derivations:
-                            bip32_derivations[(pub, derivation)] = True
-
-            # get derived keys for signing
-            derived_keypairs = OrderedDict()  # (prv, pub)
-            for pub, derivation in bip32_derivations:
-                der = derivation.derivation
-                # descriptor key has origin derivation that we take into account
-                if hasattr(root, "origin"):
-                    if root.origin:
-                        if root.origin.derivation != der[: len(root.origin.derivation)]:
-                            # derivation doesn't match - go to next input
-                            continue
-                        der = der[len(root.origin.derivation) :]
-                    hdkey = root.key.derive(der)
-                else:
-                    hdkey = root.derive(der)
-
-                if hdkey.xonly() != pub.xonly():
-                    raise PSBTError("Derivation path doesn't look right")
-                # Insert into derived_keypairs if not present
-                if (hdkey.key, pub) not in derived_keypairs:
-                    derived_keypairs[(hdkey.key, pub)] = True
-
-            # sign with taproot key
-            if inp.is_taproot:
-                # try to sign with individual private key (WIF)
-                # or with root without derivations
-                counter += self.sign_input_with_tapkey(
-                    root,
-                    i,
-                    inp,
-                    sighash=inp_sighash,
-                )
-                # sign with all derived keys
-                for prv, pub in derived_keypairs:
-                    counter += self.sign_input_with_tapkey(
-                        prv,
-                        i,
-                        inp,
-                        sighash=inp_sighash,
-                    )
-                continue
-
-            # hash can be reused
-            h = self.sighash(i, sighash=inp_sighash)
-            sc = inp.witness_script or inp.redeem_script or inp.utxo.script_pubkey
-
-            # check if root itself is included in the script
-            if sec in sc.data or pkh in sc.data:
-                sig = root.sign(h)
-                # sig plus sighash flag
-                inp.partial_sigs[rootpub] = sig.serialize() + bytes([inp_sighash])
-                counter += 1
-
-            for prv, pub in derived_keypairs:
-                sig = prv.sign(h)
-                # sig plus sighash flag
-                inp.partial_sigs[pub] = sig.serialize() + bytes([inp_sighash])
-                counter += 1
-        return counter
+        pass

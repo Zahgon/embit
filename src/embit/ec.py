@@ -85,12 +85,11 @@ class PublicKey(EmbitKey):
         return self.sec()
 
     def verify(self, sig, msg_hash) -> bool:
-        return bool(secp256k1.ecdsa_verify(sig._sig, msg_hash, self._point))
+        pass
 
     def _xonly(self):
         """Returns internal representation of the xonly-pubkey (64 bytes)"""
-        pub, _ = secp256k1.xonly_pubkey_from_pubkey(self._point)
-        return pub
+        pass
 
     @classmethod
     def from_xonly(cls, data: bytes):
@@ -99,7 +98,7 @@ class PublicKey(EmbitKey):
         return cls.parse(b"\x02" + data)
 
     def schnorr_verify(self, sig, msg_hash) -> bool:
-        return bool(secp256k1.schnorrsig_verify(sig._sig, msg_hash, self._xonly()))
+        pass
 
     @classmethod
     def from_string(cls, s):
@@ -107,10 +106,10 @@ class PublicKey(EmbitKey):
 
     @property
     def is_private(self) -> bool:
-        return False
+        pass
 
     def to_string(self):
-        return hexlify(self.sec()).decode()
+        pass
 
     def __lt__(self, other):
         # for lexagraphic ordering
@@ -153,7 +152,7 @@ class PrivateKey(EmbitKey):
 
     @property
     def secret(self):
-        return self._secret
+        pass
 
     def sec(self) -> bytes:
         """Sec representation of the corresponding public key"""
@@ -213,40 +212,26 @@ class PrivateKey(EmbitKey):
 
     def to_public(self) -> PublicKey:
         """Alias to get_public_key for API consistency"""
-        return self.get_public_key()
+        pass
 
     def sign(self, msg_hash, grind=True) -> Signature:
-        sig = Signature(secp256k1.ecdsa_sign(msg_hash, self._secret))
-        if grind:
-            counter = 1
-            while len(sig.serialize()) > 70:
-                sig = Signature(
-                    secp256k1.ecdsa_sign(
-                        msg_hash, self._secret, None, counter.to_bytes(32, "little")
-                    )
-                )
-                counter += 1
-                # just in case we get in infinite loop for some reason
-                if counter > 200:
-                    break
-        return sig
+        pass
 
     def schnorr_sign(self, msg_hash) -> SchnorrSig:
-        return SchnorrSig(secp256k1.schnorrsig_sign(msg_hash, self._secret))
+        pass
 
     def verify(self, sig, msg_hash) -> bool:
-        return self.get_public_key().verify(sig, msg_hash)
+        pass
 
     def schnorr_verify(self, sig, msg_hash) -> bool:
-        return self.get_public_key().schnorr_verify(sig, msg_hash)
+        pass
 
     def write_to(self, stream) -> int:
         # return a copy of the secret
         return stream.write(self._secret)
 
     def ecdh(self, public_key: PublicKey, hashfn=None, data=None) -> bytes:
-        pubkey_point = secp256k1.ec_pubkey_parse(public_key.sec())
-        return secp256k1.ecdh(pubkey_point, self._secret, hashfn, data)
+        pass
 
     @classmethod
     def read_from(cls, stream):
@@ -255,7 +240,7 @@ class PrivateKey(EmbitKey):
 
     @property
     def is_private(self) -> bool:
-        return True
+        pass
 
 
 # Nothing up my sleeve point for no-internal-key taproot

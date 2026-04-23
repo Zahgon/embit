@@ -109,17 +109,11 @@ class LInputScope(InputScope):
 
     @property
     def has_issuance(self):
-        return bool(self.issue_value or self.issue_commitment)
+        pass
 
     @property
     def asset_issuance(self):
-        if self.has_issuance:
-            return AssetIssuance(
-                self.issue_nonce,
-                self.issue_entropy,
-                self.issue_commitment or self.issue_value,
-                self.token_commitment or self.token_value,
-            )
+        pass
 
     @property
     def vin(self):
@@ -132,13 +126,7 @@ class LInputScope(InputScope):
 
     @property
     def blinded_vin(self):
-        return LTransactionInput(
-            self.txid,
-            self.vout,
-            sequence=(self.sequence or 0xFFFFFFFF),
-            asset_issuance=self.asset_issuance,
-            witness=TxInWitness(self.issue_rangeproof, self.token_rangeproof),
-        )
+        pass
 
     def read_value(self, stream, k):
         # standard bitcoin stuff
@@ -268,57 +256,10 @@ class LOutputScope(OutputScope):
 
     @property
     def is_verified(self):
-        return self._verified
+        pass
 
     def verify(self):
-        self._verified = False
-        gen = None
-        e = PSBTError("Invalid commitments")
-        if self.asset and self.asset_commitment:
-            # we can't verify asset
-            if not self.asset_blinding_factor and not self.asset_proof:
-                raise e
-            gen = secp256k1.generator_parse(self.asset_commitment)
-            # we have blinding factor
-            if self.asset_blinding_factor:
-                if gen != secp256k1.generator_generate_blinded(
-                    self.asset, self.asset_blinding_factor
-                ):
-                    raise e
-            # otherwise use asset proof
-            else:
-                surj_proof = secp256k1.surjectionproof_parse(self.asset_proof)
-                gen_asset = secp256k1.generator_generate(self.asset)
-                if not secp256k1.surjectionproof_verify(surj_proof, [gen_asset], gen):
-                    raise e
-
-        if self.value and self.value_commitment:
-            if not gen or not (self.value_blinding_factor or self.value_proof):
-                raise e
-            # we have blinding factor
-            if self.value_blinding_factor:
-                value_commitment = secp256k1.pedersen_commit(
-                    self.value_blinding_factor, self.value, gen
-                )
-                if self.value_commitment != secp256k1.pedersen_commitment_serialize(
-                    value_commitment
-                ):
-                    raise e
-            # otherwise use value proof
-            else:
-                value_commitment = secp256k1.pedersen_commitment_parse(
-                    self.value_commitment
-                )
-                min_value, max_value = secp256k1.rangeproof_verify(
-                    self.value_proof,
-                    value_commitment,
-                    b"",
-                    gen,
-                )
-                if (min_value != max_value) or (self.value != min_value):
-                    raise e
-        self._verified = True
-        return self._verified
+        pass
 
     def clear_metadata(self, *args, **kwargs):
         """Removes metadata like derivations, utxos etc except final or partial sigs"""
@@ -346,17 +287,7 @@ class LOutputScope(OutputScope):
 
     @property
     def blinded_vout(self):
-        return LTransactionOutput(
-            self.asset_commitment or self.asset,
-            self.value_commitment or self.value,
-            self.script_pubkey,
-            self.ecdh_pubkey,
-            None
-            if not self.surjection_proof
-            else TxOutWitness(
-                Proof(self.surjection_proof), RangeProof(self.range_proof)
-            ),
-        )
+        pass
 
     def reblind(self, nonce, blinding_pubkey=None, extra_message=b""):
         """
@@ -364,27 +295,7 @@ class LOutputScope(OutputScope):
         and includes extra message in the range proof.
         This message can contain some useful info like a label or whatever else.
         """
-        if not self.is_blinded:
-            return
-        # check blinding pubkey is there
-        blinding_pubkey = blinding_pubkey or self.blinding_pubkey
-        if not blinding_pubkey:
-            raise PSBTError("Blinding pubkey required")
-        pub = secp256k1.ec_pubkey_parse(blinding_pubkey)
-        self.ecdh_pubkey = ec.PrivateKey(nonce).sec()
-        secp256k1.ec_pubkey_tweak_mul(pub, nonce)
-        sec = secp256k1.ec_pubkey_serialize(pub)
-        ecdh_nonce = hashlib.sha256(hashlib.sha256(sec).digest()).digest()
-        msg = self.asset[-32:] + self.asset_blinding_factor + extra_message
-        self.range_proof = secp256k1.rangeproof_sign(
-            ecdh_nonce,
-            self.value,
-            secp256k1.pedersen_commitment_parse(self.value_commitment),
-            self.value_blinding_factor,
-            msg,
-            self.script_pubkey.data,
-            secp256k1.generator_parse(self.asset_commitment),
-        )
+        pass
 
     def read_value(self, stream, k):
         if (b"\xfc\x08elements" not in k) and (b"\xfc\x04pset" not in k):
@@ -430,7 +341,7 @@ class LOutputScope(OutputScope):
     @property
     def is_blinded(self):
         # TODO: not great
-        return self.value_commitment and self.asset_commitment
+        pass
 
     def write_to(self, stream, skip_separator=False, version=None, **kwargs) -> int:
         # TODO: super.write_to()
@@ -508,140 +419,17 @@ class PSET(PSBT):
             inp.unblind(blinding_key)
 
     def txseed(self, seed: bytes):
-        if len(seed) != 32:
-            raise PSBTError("Seed should be 32 bytes")
-        # get unique seed for this tx:
-        # we use seed + txid:vout + scriptpubkey as unique data for tagged hash
-        data = b"".join(
-            [
-                bytes(reversed(inp.txid)) + inp.vout.to_bytes(4, "little")
-                for inp in self.inputs
-            ]
-        ) + b"".join([out.script_pubkey.serialize() for out in self.outputs])
-        return hashes.tagged_hash("liquid/txseed", seed + data)
+        pass
 
     def blind(self, seed: bytes):
-        txseed = self.txseed(seed)
-        # assign blinding factors to all outputs
-        blinding_outs = []
-        for i, out in enumerate(self.outputs):
-            # skip ones where we don't need blinding
-            if out.blinding_pubkey is None or out.value is None:
-                continue
-            out.asset_blinding_factor = hashes.tagged_hash(
-                "liquid/abf", txseed + i.to_bytes(4, "little")
-            )
-            out.value_blinding_factor = hashes.tagged_hash(
-                "liquid/vbf", txseed + i.to_bytes(4, "little")
-            )
-            blinding_outs.append(out)
-        if len(blinding_outs) == 0:
-            raise PSBTError("Nothing to blind")
-        # calculate last vbf
-        vals = []
-        abfs = []
-        vbfs = []
-        for sc in self.inputs + blinding_outs:
-            value = sc.value if sc.value is not None else sc.utxo.value
-            asset = sc.asset or sc.utxo.asset
-            if not (isinstance(value, int) and len(asset) == 32):
-                continue
-            vals.append(value)
-            abfs.append(sc.asset_blinding_factor or b"\x00" * 32)
-            vbfs.append(sc.value_blinding_factor or b"\x00" * 32)
-        last_vbf = secp256k1.pedersen_blind_generator_blind_sum(
-            vals, abfs, vbfs, len(vals) - len(blinding_outs)
-        )
-        blinding_outs[-1].value_blinding_factor = last_vbf
-
-        # calculate commitments (surj proof etc)
-
-        in_tags = []
-        in_gens = []
-        for inp in self.inputs:
-            if inp.asset:
-                in_tags.append(inp.asset)
-                in_gens.append(secp256k1.generator_parse(inp.utxo.asset))
-            # if we have unconfidential input
-            elif len(inp.utxo.asset) == 32:
-                in_tags.append(inp.utxo.asset)
-                in_gens.append(secp256k1.generator_generate(inp.utxo.asset))
-
-        for i, out in enumerate(self.outputs):
-            if None in [out.blinding_pubkey, out.value, out.asset_blinding_factor]:
-                continue
-            gen = secp256k1.generator_generate_blinded(
-                out.asset, out.asset_blinding_factor
-            )
-            out.asset_commitment = secp256k1.generator_serialize(gen)
-            value_commitment = secp256k1.pedersen_commit(
-                out.value_blinding_factor, out.value, gen
-            )
-            out.value_commitment = secp256k1.pedersen_commitment_serialize(
-                value_commitment
-            )
-
-            proof_seed = hashes.tagged_hash(
-                "liquid/surjection_proof", txseed + i.to_bytes(4, "little")
-            )
-            proof, in_idx = secp256k1.surjectionproof_initialize(
-                in_tags, out.asset, proof_seed
-            )
-            secp256k1.surjectionproof_generate(
-                proof, in_idx, in_gens, gen, abfs[in_idx], out.asset_blinding_factor
-            )
-            out.surjection_proof = secp256k1.surjectionproof_serialize(proof)
-            del proof
-            gc.collect()
-
-            # generate range proof
-            rangeproof_nonce = hashes.tagged_hash(
-                "liquid/range_proof", txseed + i.to_bytes(4, "little")
-            )
-            out.reblind(rangeproof_nonce)
-
-            # generate asset proof
-            gen_asset = secp256k1.generator_generate(out.asset)
-            proof, idx = secp256k1.surjectionproof_initialize(
-                [out.asset], out.asset, b"\x00" * 32, 1, 1
-            )
-            proof = secp256k1.surjectionproof_generate(
-                proof, idx, [gen_asset], gen, b"\x00" * 32, out.asset_blinding_factor
-            )
-            out.asset_proof = secp256k1.surjectionproof_serialize(proof)
-
-            # generate value proof
-            value_proof_nonce = hashes.tagged_hash(
-                "liquid/value_proof", txseed + i.to_bytes(4, "little")
-            )
-            out.value_proof = secp256k1.rangeproof_sign(
-                value_proof_nonce,
-                out.value,
-                value_commitment,
-                out.value_blinding_factor,
-                b"",
-                b"",
-                gen,
-                out.value,  # min_value
-                -1,  # exp
-                0,  # min bits
-            )
+        pass
 
     def fee(self):
-        fee = 0
-        for out in self.tx.vout:
-            if out.script_pubkey.data == b"":
-                fee += out.value
-        return fee
+        pass
 
     @property
     def blinded_tx(self):
-        return self.TX_CLS(
-            version=self.tx_version or 2,
-            locktime=self.locktime or 0,
-            vin=[inp.blinded_vin for inp in self.inputs],
-            vout=[out.blinded_vout for out in self.outputs],
-        )
+        pass
 
     def sighash_segwit(
         self,
@@ -650,25 +438,20 @@ class PSET(PSBT):
         value,
         sighash=(LSIGHASH.ALL | LSIGHASH.RANGEPROOF),
     ):
-        return self.blinded_tx.sighash_segwit(
-            input_index, script_pubkey, value, sighash
-        )
+        pass
 
     def sighash_legacy(self, *args, **kwargs):
-        return self.blinded_tx.sighash_legacy(*args, **kwargs)
+        pass
 
     # def sign_with(self, root, sighash=(LSIGHASH.ALL | LSIGHASH.RANGEPROOF)) -> int:
     # TODO: change back to sighash rangeproof when deployed
     def sign_with(self, root, sighash=LSIGHASH.ALL) -> int:
-        return super().sign_with(root, sighash)
+        pass
 
     @property
     def is_verified(self):
-        return all([sc.is_verified for sc in self.inputs + self.outputs])
+        pass
 
     def verify(self, *args, **kwargs):
         """Checks that all commitments, values and assets are consistent"""
-        super().verify(*args, **kwargs)
-        for out in self.outputs:
-            out.verify()
-        return self.is_verified
+        pass

@@ -19,4 +19,4 @@ class DescriptorBase(EmbitBase):
         return stream.getvalue()
 
     def to_string(self, *args, **kwargs) -> str:
-        return self.serialize().decode()
+        pass

@@ -66,17 +66,7 @@ def addr_decode(addr):
 
 def detect_network(addr):
     """Detects what networks the address belongs to"""
-    # check if it's bech32
-    for net in NETWORKS.values():
-        if addr.lower().startswith(net.get("bech32")):
-            return net
-        if "blech32" in net and addr.lower().startswith(net.get("blech32")):
-            return net
-    # if not - it's base58
-    data = base58.decode_check(addr)
-    for net in NETWORKS.values():
-        if data[:2] in [net.get("bp2sh"), net.get("p2sh")]:
-            return net
+    pass
 
 
 def to_unconfidential(addr):
@@ -84,8 +74,4 @@ def to_unconfidential(addr):
     Converts address from confidential to unconfidential.
     Returns the same address if already unconfidential.
     """
-    sc, pub = addr_decode(addr)
-    if pub is None:
-        return addr
-    net = detect_network(addr)
-    return address(sc, network=net)
+    pass

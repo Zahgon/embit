@@ -8,10 +8,7 @@ import hashlib
 
 
 def TaggedHash(tag, data):
-    ss = hashlib.sha256(tag.encode("utf-8")).digest()
-    ss += ss
-    ss += data
-    return hashlib.sha256(ss).digest()
+    pass
 
 
 def modinv(a, n):
@@ -33,7 +30,7 @@ def modinv(a, n):
 
 
 def xor_bytes(b0, b1):
-    return bytes(x ^ y for (x, y) in zip(b0, b1))
+    pass
 
 
 def jacobi_symbol(n, k):
@@ -43,21 +40,7 @@ def jacobi_symbol(n, k):
 
     For our application k is always prime, so this is the same as the Legendre symbol.
     """
-    if k <= 0 or k % 2 == 0:
-        raise ValueError("jacobi symbol is only defined for positive odd k")
-    n %= k
-    t = 0
-    while n != 0:
-        while n & 1 == 0:
-            n >>= 1
-            r = k & 7
-            t ^= r == 3 or r == 5
-        n, k = k, n
-        t ^= n & k & 3 == 3
-        n = n % k
-    if k == 1:
-        return -1 if t else 1
-    return 0
+    pass
 
 
 def modsqrt(a, p):
@@ -71,12 +54,7 @@ def modsqrt(a, p):
 
     secp256k1's is defined over field of size 2**256 - 2**32 - 977, which is 3 mod 4.
     """
-    if p % 4 != 3:
-        raise NotImplementedError("modsqrt only implemented for p % 4 = 3")
-    sqrt = pow(a, (p + 1) // 4, p)
-    if pow(sqrt, 2, p) == a % p:
-        return sqrt
-    return None
+    pass
 
 
 class EllipticCurve:
@@ -100,43 +78,23 @@ class EllipticCurve:
 
     def has_even_y(self, p1):
         """Whether the point p1 has an even Y coordinate when expressed in affine coordinates."""
-        return not (p1[2] == 0 or self.affine(p1)[1] & 1)
+        pass
 
     def negate(self, p1):
         """Negate a Jacobian point tuple p1."""
-        x1, y1, z1 = p1
-        return (x1, (self.p - y1) % self.p, z1)
+        pass
 
     def on_curve(self, p1):
         """Determine whether a Jacobian tuple p is on the curve (and not infinity)"""
-        x1, y1, z1 = p1
-        z2 = pow(z1, 2, self.p)
-        z4 = pow(z2, 2, self.p)
-        return (
-            z1 != 0
-            and (
-                pow(x1, 3, self.p)
-                + self.a * x1 * z4
-                + self.b * z2 * z4
-                - pow(y1, 2, self.p)
-            )
-            % self.p
-            == 0
-        )
+        pass
 
     def is_x_coord(self, x):
         """Test whether x is a valid X coordinate on the curve."""
-        x_3 = pow(x, 3, self.p)
-        return jacobi_symbol(x_3 + self.a * x + self.b, self.p) != -1
+        pass
 
     def lift_x(self, x):
         """Given an X coordinate on the curve, return a corresponding affine point for which the Y coordinate is even."""
-        x_3 = pow(x, 3, self.p)
-        v = x_3 + self.a * x + self.b
-        y = modsqrt(v, self.p)
-        if y is None:
-            return None
-        return (x, self.p - y if y & 1 else y, 1)
+        pass
 
     def double(self, p1):
         """Double a Jacobian tuple p1
@@ -266,39 +224,15 @@ class ECPubKey:
 
     def set(self, data):
         """Construct a public key from a serialization in compressed or uncompressed format"""
-        if len(data) == 65 and data[0] == 0x04:
-            p = (
-                int.from_bytes(data[1:33], "big"),
-                int.from_bytes(data[33:65], "big"),
-                1,
-            )
-            self.valid = SECP256K1.on_curve(p)
-            if self.valid:
-                self.p = p
-                self.compressed = False
-        elif len(data) == 33 and (data[0] == 0x02 or data[0] == 0x03):
-            x = int.from_bytes(data[1:33], "big")
-            if SECP256K1.is_x_coord(x):
-                p = SECP256K1.lift_x(x)
-                # Make the Y coordinate odd if required (lift_x always produces
-                # a point with an even Y coordinate).
-                if data[0] & 1:
-                    p = SECP256K1.negate(p)
-                self.p = p
-                self.valid = True
-                self.compressed = True
-            else:
-                self.valid = False
-        else:
-            self.valid = False
+        pass
 
     @property
     def is_compressed(self):
-        return self.compressed
+        pass
 
     @property
     def is_valid(self):
-        return self.valid
+        pass
 
     def get_bytes(self):
         if not self.valid:
@@ -316,62 +250,12 @@ class ECPubKey:
 
         See https://en.wikipedia.org/wiki/Elliptic_Curve_Digital_Signature_Algorithm for the
         ECDSA verifier algorithm"""
-        if not self.valid:
-            raise ValueError("Invalid public key")
-
-        # Extract r and s from the DER formatted signature. Return false for
-        # any DER encoding errors.
-        if sig[1] + 2 != len(sig):
-            return False
-        if len(sig) < 4:
-            return False
-        if sig[0] != 0x30:
-            return False
-        if sig[2] != 0x02:
-            return False
-        rlen = sig[3]
-        if len(sig) < 6 + rlen:
-            return False
-        if rlen < 1 or rlen > 33:
-            return False
-        if sig[4] >= 0x80:
-            return False
-        if rlen > 1 and (sig[4] == 0) and not (sig[5] & 0x80):
-            return False
-        r = int.from_bytes(sig[4 : 4 + rlen], "big")
-        if sig[4 + rlen] != 0x02:
-            return False
-        slen = sig[5 + rlen]
-        if slen < 1 or slen > 33:
-            return False
-        if len(sig) != 6 + rlen + slen:
-            return False
-        if sig[6 + rlen] >= 0x80:
-            return False
-        if slen > 1 and (sig[6 + rlen] == 0) and not (sig[7 + rlen] & 0x80):
-            return False
-        s = int.from_bytes(sig[6 + rlen : 6 + rlen + slen], "big")
-
-        # Verify that r and s are within the group order
-        if r < 1 or s < 1 or r >= SECP256K1_ORDER or s >= SECP256K1_ORDER:
-            return False
-        if low_s and s >= SECP256K1_ORDER_HALF:
-            return False
-        z = int.from_bytes(msg, "big")
-
-        # Run verifier algorithm on r, s
-        w = modinv(s, SECP256K1_ORDER)
-        u1 = z * w % SECP256K1_ORDER
-        u2 = r * w % SECP256K1_ORDER
-        R = SECP256K1.affine(SECP256K1.mul([(SECP256K1_G, u1), (self.p, u2)]))
-        if R is None or (R[0] % SECP256K1_ORDER) != r:
-            return False
-        return True
+        pass
 
 
 def generate_privkey():
     """Generate a valid random 32-byte private key."""
-    return random.randrange(1, SECP256K1_ORDER).to_bytes(32, "big")
+    pass
 
 
 class ECKey:
@@ -382,17 +266,11 @@ class ECKey:
 
     def set(self, secret, compressed):
         """Construct a private key object with given 32-byte secret and compressed flag."""
-        if len(secret) != 32:
-            raise ValueError("Invalid secret key length")
-        secret = int.from_bytes(secret, "big")
-        self.valid = secret > 0 and secret < SECP256K1_ORDER
-        if self.valid:
-            self.secret = secret
-            self.compressed = compressed
+        pass
 
     def generate(self, compressed=True):
         """Generate a random private key (compressed or uncompressed)."""
-        self.set(generate_privkey(), compressed)
+        pass
 
     def get_bytes(self):
         """Retrieve the 32-byte representation of this key."""
@@ -402,11 +280,11 @@ class ECKey:
 
     @property
     def is_valid(self):
-        return self.valid
+        pass
 
     @property
     def is_compressed(self):
-        return self.compressed
+        pass
 
     def get_pubkey(self):
         """Compute an ECPubKey object for this secret key."""
@@ -424,52 +302,12 @@ class ECKey:
 
         See https://en.wikipedia.org/wiki/Elliptic_Curve_Digital_Signature_Algorithm for the
         ECDSA signer algorithm."""
-        if not self.valid:
-            raise ValueError("Invalid private key")
-        z = int.from_bytes(msg, "big")
-        if nonce_function is None:
-            nonce_function = deterministic_k
-        k = nonce_function(self.secret, z, extra_data=extra_data)
-        R = SECP256K1.affine(SECP256K1.mul([(SECP256K1_G, k)]))
-        r = R[0] % SECP256K1_ORDER
-        s = (modinv(k, SECP256K1_ORDER) * (z + self.secret * r)) % SECP256K1_ORDER
-        if low_s and s > SECP256K1_ORDER_HALF:
-            s = SECP256K1_ORDER - s
-        # Represent in DER format. The byte representations of r and s have
-        # length rounded up (255 bits becomes 32 bytes and 256 bits becomes 33
-        # bytes).
-        rb = r.to_bytes((r.bit_length() + 8) // 8, "big")
-        sb = s.to_bytes((s.bit_length() + 8) // 8, "big")
-        return (
-            b"\x30"
-            + bytes([4 + len(rb) + len(sb), 2, len(rb)])
-            + rb
-            + bytes([2, len(sb)])
-            + sb
-        )
+        pass
 
 
 def deterministic_k(secret, z, extra_data=None):
     # RFC6979, optimized for secp256k1
-    k = b"\x00" * 32
-    v = b"\x01" * 32
-    if z > SECP256K1_ORDER:
-        z -= SECP256K1_ORDER
-    z_bytes = z.to_bytes(32, "big")
-    secret_bytes = secret.to_bytes(32, "big")
-    if extra_data is not None:
-        z_bytes += extra_data
-    k = hmac.new(k, v + b"\x00" + secret_bytes + z_bytes, "sha256").digest()
-    v = hmac.new(k, v, "sha256").digest()
-    k = hmac.new(k, v + b"\x01" + secret_bytes + z_bytes, "sha256").digest()
-    v = hmac.new(k, v, "sha256").digest()
-    while True:
-        v = hmac.new(k, v, "sha256").digest()
-        candidate = int.from_bytes(v, "big")
-        if candidate >= 1 and candidate < SECP256K1_ORDER:
-            return candidate
-        k = hmac.new(k, v + b"\x00", "sha256").digest()
-        v = hmac.new(k, v, "sha256").digest()
+    pass
 
 
 def compute_xonly_pubkey(key):
@@ -477,59 +315,17 @@ def compute_xonly_pubkey(key):
 
     This also returns whether the resulting public key was negated.
     """
-
-    if len(key) != 32:
-        raise ValueError("Invalid private key length")
-    x = int.from_bytes(key, "big")
-    if x == 0 or x >= SECP256K1_ORDER:
-        return (None, None)
-    P = SECP256K1.affine(SECP256K1.mul([(SECP256K1_G, x)]))
-    return (P[0].to_bytes(32, "big"), not SECP256K1.has_even_y(P))
+    pass
 
 
 def tweak_add_privkey(key, tweak):
     """Tweak a private key (after negating it if needed)."""
-
-    if len(key) != 32:
-        raise ValueError("Invalid private key length")
-    if len(tweak) != 32:
-        raise ValueError("Invalid tweak length")
-
-    x = int.from_bytes(key, "big")
-    if x == 0 or x >= SECP256K1_ORDER:
-        return None
-    if not SECP256K1.has_even_y(SECP256K1.mul([(SECP256K1_G, x)])):
-        x = SECP256K1_ORDER - x
-    t = int.from_bytes(tweak, "big")
-    if t >= SECP256K1_ORDER:
-        return None
-    x = (x + t) % SECP256K1_ORDER
-    if x == 0:
-        return None
-    return x.to_bytes(32, "big")
+    pass
 
 
 def tweak_add_pubkey(key, tweak):
     """Tweak a public key and return whether the result had to be negated."""
-
-    if len(key) != 32:
-        raise ValueError("Invalid public key length")
-    if len(tweak) != 32:
-        raise ValueError("Invalid tweak length")
-
-    x_coord = int.from_bytes(key, "big")
-    if x_coord >= SECP256K1_FIELD_SIZE:
-        return None
-    P = SECP256K1.lift_x(x_coord)
-    if P is None:
-        return None
-    t = int.from_bytes(tweak, "big")
-    if t >= SECP256K1_ORDER:
-        return None
-    Q = SECP256K1.affine(SECP256K1.mul([(SECP256K1_G, t), (P, 1)]))
-    if Q is None:
-        return None
-    return (Q[0].to_bytes(32, "big"), not SECP256K1.has_even_y(Q))
+    pass
 
 
 def verify_schnorr(key, sig, msg):
@@ -538,80 +334,9 @@ def verify_schnorr(key, sig, msg):
     - sig is a 64-byte Schnorr signature
     - msg is a 32-byte message
     """
-    if len(key) != 32:
-        raise ValueError("Invalid public key length")
-    if len(msg) != 32:
-        raise ValueError("Invalid message length")
-    if len(sig) != 64:
-        raise ValueError("Invalid signature length")
-
-    x_coord = int.from_bytes(key, "big")
-    if x_coord == 0 or x_coord >= SECP256K1_FIELD_SIZE:
-        return False
-    P = SECP256K1.lift_x(x_coord)
-    if P is None:
-        return False
-    r = int.from_bytes(sig[0:32], "big")
-    if r >= SECP256K1_FIELD_SIZE:
-        return False
-    s = int.from_bytes(sig[32:64], "big")
-    if s >= SECP256K1_ORDER:
-        return False
-    e = (
-        int.from_bytes(TaggedHash("BIP0340/challenge", sig[0:32] + key + msg), "big")
-        % SECP256K1_ORDER
-    )
-    R = SECP256K1.mul([(SECP256K1_G, s), (P, SECP256K1_ORDER - e)])
-    if not SECP256K1.has_even_y(R):
-        return False
-    if ((r * R[2] * R[2]) % SECP256K1_FIELD_SIZE) != R[0]:
-        return False
-    return True
+    pass
 
 
 def sign_schnorr(key, msg, aux=None, flip_p=False, flip_r=False):
     """Create a Schnorr signature (see BIP 340)."""
-
-    if len(key) != 32:
-        raise ValueError("Invalid private key length")
-    if len(msg) != 32:
-        raise ValueError("Invalid message length")
-    if aux is not None:
-        if len(aux) != 32:
-            raise ValueError("Invalid aux length")
-
-    sec = int.from_bytes(key, "big")
-    if sec == 0 or sec >= SECP256K1_ORDER:
-        return None
-    P = SECP256K1.affine(SECP256K1.mul([(SECP256K1_G, sec)]))
-    if SECP256K1.has_even_y(P) == flip_p:
-        sec = SECP256K1_ORDER - sec
-    if aux is not None:
-        t = (sec ^ int.from_bytes(TaggedHash("BIP0340/aux", aux), "big")).to_bytes(
-            32, "big"
-        )
-    else:
-        t = sec.to_bytes(32, "big")
-    kp = (
-        int.from_bytes(
-            TaggedHash("BIP0340/nonce", t + P[0].to_bytes(32, "big") + msg), "big"
-        )
-        % SECP256K1_ORDER
-    )
-    if kp == 0:
-        raise ValueError("k is zero")
-    R = SECP256K1.affine(SECP256K1.mul([(SECP256K1_G, kp)]))
-    k = kp if SECP256K1.has_even_y(R) != flip_r else SECP256K1_ORDER - kp
-    e = (
-        int.from_bytes(
-            TaggedHash(
-                "BIP0340/challenge",
-                R[0].to_bytes(32, "big") + P[0].to_bytes(32, "big") + msg,
-            ),
-            "big",
-        )
-        % SECP256K1_ORDER
-    )
-    return R[0].to_bytes(32, "big") + ((k + e * sec) % SECP256K1_ORDER).to_bytes(
-        32, "big"
-    )
+    pass

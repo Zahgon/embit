@@ -43,12 +43,7 @@ class EmbitBase:
         String representation.
         If not implemented - uses hex or calls to_base58() method if defined.
         """
-        if hasattr(self, "to_base58"):
-            res = self.to_base58(*args, **kwargs)
-            if not isinstance(res, str):
-                raise ValueError("to_base58() must return string")
-            return res
-        return hexlify(self.serialize(*args, **kwargs)).decode()
+        pass
 
     @classmethod
     def from_string(cls, s, *args, **kwargs):

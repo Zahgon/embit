@@ -44,75 +44,29 @@ class AllowedDerivation(DescriptorBase):
 
     @property
     def is_wildcard(self):
-        return None in self.indexes
+        pass
 
     def fill(self, idx, branch_index=None):
         # None is ok
-        if idx is not None and (idx < 0 or idx >= HARDENED_INDEX):
-            raise ArgumentError("Hardened indexes are not allowed in wildcard")
-        arr = [i for i in self.indexes]
-        for i, el in enumerate(arr):
-            if el is None:
-                arr[i] = idx
-            if isinstance(el, list):
-                if branch_index is None:
-                    arr[i] = el[0]
-                else:
-                    if branch_index < 0 or branch_index >= len(el):
-                        raise ArgumentError("Invalid branch index")
-                    arr[i] = el[branch_index]
-        return arr
+        pass
 
     def branch(self, branch_index):
-        arr = self.fill(None, branch_index)
-        return type(self)(arr)
+        pass
 
     def check_derivation(self, derivation: list):
-        if len(derivation) != len(self.indexes):
-            return None
-        branch_idx = 0  # default branch if no branches in descriptor
-        idx = None
-        for i, el in enumerate(self.indexes):
-            der = derivation[i]
-            if isinstance(el, int):
-                if el != der:
-                    return None
-            # branch
-            elif isinstance(el, list):
-                if der not in el:
-                    return None
-                branch_idx = el.index(der)
-            # wildcard
-            elif el is None:
-                idx = der
-            # shouldn't happen
-            else:
-                raise ArgumentError("Strange derivation index...")
-        if branch_idx is not None and idx is not None:
-            return idx, branch_idx
+        pass
 
     @classmethod
     def default(cls):
-        return AllowedDerivation([[0, 1], None])
+        pass
 
     @property
     def branches(self):
-        for el in self.indexes:
-            if isinstance(el, list):
-                return el
-        return None
+        pass
 
     @property
     def has_hardend(self):
-        for idx in self.indexes:
-            if isinstance(idx, int) and idx >= HARDENED_INDEX:
-                return True
-            if (
-                isinstance(idx, list)
-                and len([i for i in idx if i >= HARDENED_INDEX]) > 0
-            ):
-                return True
-        return False
+        pass
 
     @classmethod
     def from_string(cls, der: str, allow_hardened=False, allow_set=True):
@@ -201,22 +155,15 @@ class Key(DescriptorBase):
 
     @property
     def my_fingerprint(self):
-        if self.is_extended:
-            return self.key.my_fingerprint
-        return None
+        pass
 
     @property
     def fingerprint(self):
-        if self.origin is not None:
-            return self.origin.fingerprint
-        else:
-            if self.is_extended:
-                return self.key.my_fingerprint
-        return None
+        pass
 
     @property
     def derivation(self):
-        return [] if self.origin is None else self.origin.derivation
+        pass
 
     @classmethod
     def read_from(cls, s, taproot: bool = False):
@@ -286,21 +233,10 @@ class Key(DescriptorBase):
 
     @property
     def is_extended(self):
-        return isinstance(self.key, bip32.HDKey)
+        pass
 
     def check_derivation(self, derivation_path):
-        rest = None
-        # full derivation path
-        if self.fingerprint == derivation_path.fingerprint:
-            origin = self.derivation
-            if origin == derivation_path.derivation[: len(origin)]:
-                rest = derivation_path.derivation[len(origin) :]
-        # short derivation path
-        if self.my_fingerprint == derivation_path.fingerprint:
-            rest = derivation_path.derivation
-        if self.allowed_derivation is None or rest is None:
-            return None
-        return self.allowed_derivation.check_derivation(rest)
+        pass
 
     def get_public_key(self):
         return (
@@ -331,93 +267,52 @@ class Key(DescriptorBase):
 
     @property
     def prefix(self):
-        if self.origin:
-            return "[%s]" % self.origin
-        return ""
+        pass
 
     @property
     def suffix(self):
-        return "" if self.allowed_derivation is None else str(self.allowed_derivation)
+        pass
 
     @property
     def can_derive(self):
-        return self.allowed_derivation is not None and hasattr(self.key, "derive")
+        pass
 
     @property
     def branches(self):
-        return self.allowed_derivation.branches if self.allowed_derivation else None
+        pass
 
     @property
     def num_branches(self):
-        return 1 if self.branches is None else len(self.branches)
+        pass
 
     def branch(self, branch_index=None):
-        der = (
-            self.allowed_derivation.branch(branch_index)
-            if self.allowed_derivation is not None
-            else None
-        )
-        return type(self)(self.key, self.origin, der, self.taproot)
+        pass
 
     @property
     def is_wildcard(self):
-        return self.allowed_derivation.is_wildcard if self.allowed_derivation else False
+        pass
 
     def derive(self, idx, branch_index=None):
         # nothing to derive
-        if self.allowed_derivation is None:
-            return self
-        der = self.allowed_derivation.fill(idx, branch_index=branch_index)
-        k = self.key.derive(der)
-        if self.origin:
-            origin = KeyOrigin(self.origin.fingerprint, self.origin.derivation + der)
-        else:
-            origin = KeyOrigin(self.key.child(0).fingerprint, der)
-        # empty derivation
-        derivation = None
-        return type(self)(k, origin, derivation, self.taproot)
+        pass
 
     @property
     def is_private(self):
-        return isinstance(self.key, ec.PrivateKey) or (
-            self.is_extended and self.key.is_private
-        )
+        pass
 
     def to_public(self):
-        if not self.is_private:
-            return self
-        if isinstance(self.key, ec.PrivateKey):
-            return type(self)(
-                self.key.get_public_key(),
-                self.origin,
-                self.allowed_derivation,
-                self.taproot,
-            )
-        else:
-            return type(self)(
-                self.key.to_public(), self.origin, self.allowed_derivation, self.taproot
-            )
+        pass
 
     @property
     def private_key(self):
-        if not self.is_private:
-            raise ArgumentError("Key is not private")
-        # either HDKey.key or just the key
-        return self.key.key if self.is_extended else self.key
+        pass
 
     @property
     def secret(self):
-        return self.private_key.secret
+        pass
 
     def to_string(self, version=None):
-        if isinstance(self.key, ec.PublicKey):
-            k = self.key.sec() if not self.xonly_repr else self.key.xonly()
-            return self.prefix + hexlify(k).decode()
-        if isinstance(self.key, bip32.HDKey):
-            return self.prefix + self.key.to_base58(version) + self.suffix
-        if isinstance(self.key, ec.PrivateKey):
-            return self.prefix + self.key.wif()
-        return self.prefix + self.key
+        pass
 
     @classmethod
     def from_string(cls, s, taproot=False):

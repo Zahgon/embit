@@ -13,44 +13,28 @@ class Miniscript(DescriptorBase):
         return self.inner_compile()
 
     def verify(self):
-        for arg in self.args:
-            if isinstance(arg, Miniscript):
-                arg.verify()
+        pass
 
     @property
     def keys(self):
-        return sum(
-            [arg.keys for arg in self.args if isinstance(arg, Miniscript)],
-            [k for k in self.args if isinstance(k, Key) or isinstance(k, KeyHash)],
-        )
+        pass
 
     def derive(self, idx, branch_index=None):
-        args = [
-            arg.derive(idx, branch_index) if hasattr(arg, "derive") else arg
-            for arg in self.args
-        ]
-        return type(self)(*args, taproot=self.taproot)
+        pass
 
     def to_public(self):
-        args = [
-            arg.to_public() if hasattr(arg, "to_public") else arg for arg in self.args
-        ]
-        return type(self)(*args, taproot=self.taproot)
+        pass
 
     def branch(self, branch_index):
-        args = [
-            arg.branch(branch_index) if hasattr(arg, "branch") else arg
-            for arg in self.args
-        ]
-        return type(self)(*args, taproot=self.taproot)
+        pass
 
     @property
     def properties(self):
-        return self.PROPS
+        pass
 
     @property
     def type(self):
-        return self.TYPE
+        pass
 
     @classmethod
     def read_from(cls, s, taproot=False):
@@ -122,7 +106,7 @@ class Miniscript(DescriptorBase):
         return len(self.compile())
 
     def len_args(self):
-        return sum([len(arg) for arg in self.args])
+        pass
 
 
 ########### Known fragments (miniscript operators) ##############
@@ -156,11 +140,11 @@ class OneArg(Miniscript):
     # small handy functions
     @property
     def arg(self):
-        return self.args[0]
+        pass
 
     @property
     def carg(self):
-        return self.arg.compile()
+        pass
 
 
 class PkK(OneArg):
@@ -202,11 +186,7 @@ class Older(OneArg):
         return self.carg + b"\xb2"
 
     def verify(self):
-        super().verify()
-        if (self.arg.num < 1) or (self.arg.num >= 0x80000000):
-            raise MiniscriptError(
-                "%s should have an argument in range [1, 0x80000000)" % self.NAME
-            )
+        pass
 
     def __len__(self):
         return self.len_args() + 1
@@ -268,37 +248,16 @@ class AndOr(Miniscript):
     @property
     def type(self):
         # same as Y/Z
-        return self.args[1].type
+        pass
 
     def verify(self):
         # requires: X is Bdu; Y and Z are both B, K, or V
-        super().verify()
-        if self.args[0].type != "B":
-            raise MiniscriptError("andor: X should be 'B'")
-        px = self.args[0].properties
-        if "d" not in px and "u" not in px:
-            raise MiniscriptError("andor: X should be 'du'")
-        if self.args[1].type != self.args[2].type:
-            raise MiniscriptError("andor: Y and Z should have the same types")
-        if self.args[1].type not in "BKV":
-            raise MiniscriptError("andor: Y and Z should be B K or V")
+        pass
 
     @property
     def properties(self):
         # props: z=zXzYzZ; o=zXoYoZ or oXzYzZ; u=uYuZ; d=dZ
-        props = ""
-        px, py, pz = [arg.properties for arg in self.args]
-        if "z" in px and "z" in py and "z" in pz:
-            props += "z"
-        if ("z" in px and "o" in py and "o" in pz) or (
-            "o" in px and "z" in py and "z" in pz
-        ):
-            props += "o"
-        if "u" in py and "u" in pz:
-            props += "u"
-        if "d" in pz:
-            props += "d"
-        return props
+        pass
 
     def inner_compile(self):
         return (
@@ -328,31 +287,17 @@ class AndV(Miniscript):
 
     def verify(self):
         # X is V; Y is B, K, or V
-        super().verify()
-        if self.args[0].type != "V":
-            raise MiniscriptError("and_v: X should be 'V'")
-        if self.args[1].type not in "BKV":
-            raise MiniscriptError("and_v: Y should be B K or V")
+        pass
 
     @property
     def type(self):
         # same as Y
-        return self.args[1].type
+        pass
 
     @property
     def properties(self):
         # z=zXzY; o=zXoY or zYoX; n=nX or zXnY; u=uY
-        px, py = [arg.properties for arg in self.args]
-        props = ""
-        if "z" in px and "z" in py:
-            props += "z"
-        if ("z" in px and "o" in py) or ("z" in py and "o" in px):
-            props += "o"
-        if "n" in px or ("z" in px and "n" in py):
-            props += "n"
-        if "u" in py:
-            props += "u"
-        return props
+        pass
 
 
 class AndB(Miniscript):
@@ -370,27 +315,12 @@ class AndB(Miniscript):
 
     def verify(self):
         # X is B; Y is W
-        super().verify()
-        if self.args[0].type != "B":
-            raise MiniscriptError("and_b: X should be B")
-        if self.args[1].type != "W":
-            raise MiniscriptError("and_b: Y should be W")
+        pass
 
     @property
     def properties(self):
         # z=zXzY; o=zXoY or zYoX; n=nX or zXnY; d=dXdY; u
-        px, py = [arg.properties for arg in self.args]
-        props = ""
-        if "z" in px and "z" in py:
-            props += "z"
-        if ("z" in px and "o" in py) or ("z" in py and "o" in px):
-            props += "o"
-        if "n" in px or ("z" in px and "n" in py):
-            props += "n"
-        if "d" in px and "d" in py:
-            props += "d"
-        props += "u"
-        return props
+        pass
 
 
 class AndN(Miniscript):
@@ -416,36 +346,16 @@ class AndN(Miniscript):
     @property
     def type(self):
         # same as Y/Z
-        return self.args[1].type
+        pass
 
     def verify(self):
         # requires: X is Bdu; Y and Z are both B, K, or V
-        super().verify()
-        if self.args[0].type != "B":
-            raise MiniscriptError("and_n: X should be 'B'")
-        px = self.args[0].properties
-        if "d" not in px and "u" not in px:
-            raise MiniscriptError("and_n: X should be 'du'")
-        if self.args[1].type != "B":
-            raise MiniscriptError("and_n: Y should be B")
+        pass
 
     @property
     def properties(self):
         # props: z=zXzYzZ; o=zXoYoZ or oXzYzZ; u=uYuZ; d=dZ
-        props = ""
-        px, py = [arg.properties for arg in self.args]
-        pz = "zud"
-        if "z" in px and "z" in py and "z" in pz:
-            props += "z"
-        if ("z" in px and "o" in py and "o" in pz) or (
-            "o" in px and "z" in py and "z" in pz
-        ):
-            props += "o"
-        if "u" in py and "u" in pz:
-            props += "u"
-        if "d" in pz:
-            props += "d"
-        return props
+        pass
 
 
 class OrB(Miniscript):
@@ -463,27 +373,12 @@ class OrB(Miniscript):
 
     def verify(self):
         # X is Bd; Z is Wd
-        super().verify()
-        if self.args[0].type != "B":
-            raise MiniscriptError("or_b: X should be B")
-        if "d" not in self.args[0].properties:
-            raise MiniscriptError("or_b: X should be d")
-        if self.args[1].type != "W":
-            raise MiniscriptError("or_b: Z should be W")
-        if "d" not in self.args[1].properties:
-            raise MiniscriptError("or_b: Z should be d")
+        pass
 
     @property
     def properties(self):
         # z=zXzZ; o=zXoZ or zZoX; d; u
-        props = ""
-        px, pz = [arg.properties for arg in self.args]
-        if "z" in px and "z" in pz:
-            props += "z"
-        if ("z" in px and "o" in pz) or ("z" in pz and "o" in px):
-            props += "o"
-        props += "du"
-        return props
+        pass
 
 
 class OrC(Miniscript):
@@ -501,25 +396,12 @@ class OrC(Miniscript):
 
     def verify(self):
         # X is Bdu; Z is V
-        super().verify()
-        if self.args[0].type != "B":
-            raise MiniscriptError("or_c: X should be B")
-        if self.args[1].type != "V":
-            raise MiniscriptError("or_c: Z should be V")
-        px = self.args[0].properties
-        if "d" not in px or "u" not in px:
-            raise MiniscriptError("or_c: X should be du")
+        pass
 
     @property
     def properties(self):
         # z=zXzZ; o=oXzZ
-        props = ""
-        px, pz = [arg.properties for arg in self.args]
-        if "z" in px and "z" in pz:
-            props += "z"
-        if "o" in px and "z" in pz:
-            props += "o"
-        return props
+        pass
 
 
 class OrD(Miniscript):
@@ -537,29 +419,12 @@ class OrD(Miniscript):
 
     def verify(self):
         # X is Bdu; Z is B
-        super().verify()
-        if self.args[0].type != "B":
-            raise MiniscriptError("or_d: X should be B")
-        if self.args[1].type != "B":
-            raise MiniscriptError("or_d: Z should be B")
-        px = self.args[0].properties
-        if "d" not in px or "u" not in px:
-            raise MiniscriptError("or_d: X should be du")
+        pass
 
     @property
     def properties(self):
         # z=zXzZ; o=oXzZ; d=dZ; u=uZ
-        props = ""
-        px, pz = [arg.properties for arg in self.args]
-        if "z" in px and "z" in pz:
-            props += "z"
-        if "o" in px and "z" in pz:
-            props += "o"
-        if "d" in pz:
-            props += "d"
-        if "u" in pz:
-            props += "u"
-        return props
+        pass
 
 
 class OrI(Miniscript):
@@ -582,28 +447,16 @@ class OrI(Miniscript):
 
     def verify(self):
         # both are B, K, or V
-        super().verify()
-        if self.args[0].type != self.args[1].type:
-            raise MiniscriptError("or_i: X and Z should be the same type")
-        if self.args[0].type not in "BKV":
-            raise MiniscriptError("or_i: X and Z should be B K or V")
+        pass
 
     @property
     def type(self):
-        return self.args[0].type
+        pass
 
     @property
     def properties(self):
         # o=zXzZ; u=uXuZ; d=dX or dZ
-        props = ""
-        px, pz = [arg.properties for arg in self.args]
-        if "z" in px and "z" in pz:
-            props += "o"
-        if "u" in px and "u" in pz:
-            props += "u"
-        if "d" in px or "d" in pz:
-            props += "d"
-        return props
+        pass
 
 
 class Thresh(Miniscript):
@@ -626,37 +479,12 @@ class Thresh(Miniscript):
 
     def verify(self):
         # 1 <= k <= n; X1 is Bdu; others are Wdu
-        super().verify()
-        if self.args[0].num < 1 or self.args[0].num >= len(self.args):
-            raise MiniscriptError(
-                "thresh: Invalid k! Should be 1 <= k <= %d, got %d"
-                % (len(self.args) - 1, self.args[0].num)
-            )
-        if self.args[1].type != "B":
-            raise MiniscriptError("thresh: X1 should be B")
-        px = self.args[1].properties
-        if "d" not in px or "u" not in px:
-            raise MiniscriptError("thresh: X1 should be du")
-        for i, arg in enumerate(self.args[2:]):
-            if arg.type != "W":
-                raise MiniscriptError("thresh: X%d should be W" % (i + 1))
-            p = arg.properties
-            if "d" not in p or "u" not in p:
-                raise MiniscriptError("thresh: X%d should be du" % (i + 1))
+        pass
 
     @property
     def properties(self):
         # z=all are z; o=all are z except one is o; d; u
-        props = ""
-        parr = [arg.properties for arg in self.args[1:]]
-        zarr = ["z" for p in parr if "z" in p]
-        if len(zarr) == len(parr):
-            props += "z"
-        noz = [p for p in parr if "z" not in p]
-        if len(noz) == 1 and "o" in noz[0]:
-            props += "o"
-        props += "du"
-        return props
+        pass
 
 
 class Multi(Miniscript):
@@ -686,11 +514,7 @@ class Multi(Miniscript):
         return self.len_args() + 2
 
     def verify(self):
-        super().verify()
-        if self.args[0].num < 1 or self.args[0].num > (len(self.args) - 1):
-            raise MiniscriptError(
-                "multi: 1 <= k <= %d, got %d" % ((len(self.args) - 1), self.args[0].num)
-            )
+        pass
 
 
 class Sortedmulti(Multi):
@@ -802,7 +626,7 @@ class Wrapper(OneArg):
 
     @property
     def op(self):
-        return type(self).__name__.lower()
+        pass
 
     def __str__(self):
         # more wrappers follow
@@ -823,19 +647,11 @@ class A(Wrapper):
         return len(self.arg) + 2
 
     def verify(self):
-        super().verify()
-        if self.arg.type != "B":
-            raise MiniscriptError("a: X should be B")
+        pass
 
     @property
     def properties(self):
-        props = ""
-        px = self.arg.properties
-        if "d" in px:
-            props += "d"
-        if "u" in px:
-            props += "u"
-        return props
+        pass
 
 
 class S(Wrapper):
@@ -849,21 +665,11 @@ class S(Wrapper):
         return len(self.arg) + 1
 
     def verify(self):
-        super().verify()
-        if self.arg.type != "B":
-            raise MiniscriptError("s: X should be B")
-        if "o" not in self.arg.properties:
-            raise MiniscriptError("s: X should be o")
+        pass
 
     @property
     def properties(self):
-        props = ""
-        px = self.arg.properties
-        if "d" in px:
-            props += "d"
-        if "u" in px:
-            props += "u"
-        return props
+        pass
 
 
 class C(Wrapper):
@@ -877,19 +683,11 @@ class C(Wrapper):
         return len(self.arg) + 1
 
     def verify(self):
-        super().verify()
-        if self.arg.type != "K":
-            raise MiniscriptError("c: X should be K")
+        pass
 
     @property
     def properties(self):
-        props = ""
-        px = self.arg.properties
-        for p in ["o", "n", "d"]:
-            if p in px:
-                props += p
-        props += "u"
-        return props
+        pass
 
 
 class T(Wrapper):
@@ -903,25 +701,12 @@ class T(Wrapper):
         return len(self.arg) + 1
     
     def verify(self):
-        super().verify()
-        if self.arg.type != "V":
-            raise MiniscriptError("t: X must be of type V")
+        pass
 
     @property
     def properties(self):
         # z=zXzY; o=zXoY or zYoX; n=nX or zXnY; u=uY
-        px = self.arg.properties
-        py = "zu"
-        props = ""
-        if "z" in px and "z" in py:
-            props += "z"
-        if ("z" in px and "o" in py) or ("z" in py and "o" in px):
-            props += "o"
-        if "n" in px or ("z" in px and "n" in py):
-            props += "n"
-        if "u" in py:
-            props += "u"
-        return props
+        pass
 
 
 class D(Wrapper):
@@ -935,23 +720,12 @@ class D(Wrapper):
         return len(self.arg) + 3
 
     def verify(self):
-        super().verify()
-        if self.arg.type != "V":
-            raise MiniscriptError("d: X should be V")
-        if "z" not in self.arg.properties:
-            raise MiniscriptError("d: X should be z")
+        pass
 
     @property
     def properties(self):
         # https://github.com/bitcoin/bitcoin/pull/24906
-        if self.taproot:
-            props = "ndu"
-        else:
-            props = "nd"
-        px = self.arg.properties
-        if "z" in px:
-            props += "o"
-        return props
+        pass
 
 
 class V(Wrapper):
@@ -965,18 +739,11 @@ class V(Wrapper):
         return self.carg + b"\x69"
 
     def verify(self):
-        super().verify()
-        if self.arg.type != "B":
-            raise MiniscriptError("v: X should be B")
+        pass
 
     @property
     def properties(self):
-        props = ""
-        px = self.arg.properties
-        for p in ["z", "o", "n"]:
-            if p in px:
-                props += p
-        return props
+        pass
 
 
 class J(Wrapper):
@@ -987,20 +754,11 @@ class J(Wrapper):
         return b"\x82\x92\x63" + self.carg + b"\x68"
 
     def verify(self):
-        super().verify()
-        if self.arg.type != "B":
-            raise MiniscriptError("j: X should be B")
-        if "n" not in self.arg.properties:
-            raise MiniscriptError("j: X should be n")
+        pass
 
     @property
     def properties(self):
-        props = "nd"
-        px = self.arg.properties
-        for p in ["o", "u"]:
-            if p in px:
-                props += p
-        return props
+        pass
 
 
 class N(Wrapper):
@@ -1014,18 +772,11 @@ class N(Wrapper):
         return len(self.arg) + 1
 
     def verify(self):
-        super().verify()
-        if self.arg.type != "B":
-            raise MiniscriptError("n: X should be B")
+        pass
 
     @property
     def properties(self):
-        props = "u"
-        px = self.arg.properties
-        for p in ["z", "o", "n", "d"]:
-            if p in px:
-                props += p
-        return props
+        pass
 
 
 class L(Wrapper):
@@ -1040,20 +791,12 @@ class L(Wrapper):
 
     def verify(self):
         # both are B, K, or V
-        super().verify()
-        if self.arg.type != "B":
-            raise MiniscriptError("or_i: X and Z should be the same type")
+        pass
 
     @property
     def properties(self):
         # o=zXzZ; u=uXuZ; d=dX or dZ
-        props = "d"
-        pz = self.arg.properties
-        if "z" in pz:
-            props += "o"
-        if "u" in pz:
-            props += "u"
-        return props
+        pass
 
 
 class U(L):

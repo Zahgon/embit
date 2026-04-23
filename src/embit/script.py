@@ -38,7 +38,7 @@ class Script(EmbitBase):
         raise ValueError("Unsupported script type")
 
     def push(self, data):
-        self.data += compact.to_bytes(len(data)) + data
+        pass
 
     def script_type(self):
         data = self.data
@@ -78,7 +78,7 @@ class Script(EmbitBase):
         """
         Decodes a bitcoin address and returns corresponding scriptpubkey.
         """
-        return address_to_scriptpubkey(addr)
+        pass
 
     def __eq__(self, other):
         return self.data == other.data
@@ -153,22 +153,11 @@ def p2tr(pubkey, script_tree=None):
 
 def p2pkh_from_p2wpkh(script):
     """Convert p2wpkh to p2pkh script"""
-    return Script(b"\x76\xa9" + script.serialize()[2:] + b"\x88\xac")
+    pass
 
 
 def multisig(m: int, pubkeys):
-    if m <= 0 or m > 16:
-        raise ValueError("m must be between 1 and 16")
-    n = len(pubkeys)
-    if n < m or n > 16:
-        raise ValueError("Number of pubkeys must be between %d and 16" % m)
-    data = bytes([80 + m])
-    for pubkey in pubkeys:
-        sec = pubkey.sec()
-        data += bytes([len(sec)]) + sec
-    # OP_m <len:pubkey> ... <len:pubkey> OP_n OP_CHECKMULTISIG
-    data += bytes([80 + n, 0xAE])
-    return Script(data)
+    pass
 
 
 def address_to_scriptpubkey(addr):
@@ -196,17 +185,13 @@ def address_to_scriptpubkey(addr):
 
 
 def script_sig_p2pkh(signature, pubkey, sighash=SIGHASH_ALL):
-    sec = pubkey.sec()
-    der = signature.serialize() + bytes([sighash])
-    data = compact.to_bytes(len(der)) + der + compact.to_bytes(len(sec)) + sec
-    return Script(data)
+    pass
 
 
 def script_sig_p2sh(redeem_script):
     """Creates scriptsig for p2sh"""
-    # FIXME: implement for legacy p2sh as well
-    return Script(redeem_script.serialize())
+    pass
 
 
 def witness_p2wpkh(signature, pubkey, sighash=SIGHASH_ALL):
-    return Witness([signature.serialize() + bytes([sighash]), pubkey.sec()])
+    pass

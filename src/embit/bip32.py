@@ -62,21 +62,16 @@ class HDKey(EmbitKey):
 
     @property
     def my_fingerprint(self) -> bytes:
-        if not self._my_fingerprint:
-            sec = self.sec()
-            self._my_fingerprint = hashes.hash160(sec)[:4]
-        return self._my_fingerprint
+        pass
 
     @property
     def is_private(self) -> bool:
         """checks if the HDKey is private or public"""
-        return self.key.is_private
+        pass
 
     @property
     def secret(self):
-        if not self.is_private:
-            raise HDError("Key is not private")
-        return self.key.secret
+        pass
 
     def write_to(self, stream, version=None) -> int:
         if version is None:
@@ -105,7 +100,7 @@ class HDKey(EmbitKey):
         return cls.from_base58(s)
 
     def to_string(self, version=None):
-        return self.to_base58(version)
+        pass
 
     @classmethod
     def read_from(cls, stream):
@@ -140,26 +135,7 @@ class HDKey(EmbitKey):
         return hd
 
     def to_public(self, version=None):
-        if not self.is_private:
-            raise HDError("Already public")
-        if version is None:
-            # detect network
-            for net in NETWORKS:
-                for k in NETWORKS[net]:
-                    if "prv" in k and NETWORKS[net][k] == self.version:
-                        # xprv -> xpub, zprv -> zpub etc
-                        version = NETWORKS[net][k.replace("prv", "pub")]
-                        break
-        if version is None:
-            raise HDError("Can't find proper version. Provide it with version keyword")
-        return self.__class__(
-            self.key.get_public_key(),
-            self.chain_code,
-            version=version,
-            depth=self.depth,
-            fingerprint=self.fingerprint,
-            child_number=self.child_number,
-        )
+        pass
 
     def get_public_key(self):
         return self.key.get_public_key() if self.is_private else self.key
@@ -221,30 +197,20 @@ class HDKey(EmbitKey):
 
     def derive(self, path):
         """path: int array or a string starting with m/"""
-        if isinstance(path, str):
-            # string of the form m/44h/0'/ind
-            path = parse_path(path)
-        child = self
-        for idx in path:
-            child = child.child(idx)
-        return child
+        pass
 
     def sign(self, msg_hash: bytes) -> ec.Signature:
         """signs a hash of the message with the private key"""
-        if not self.is_private:
-            raise HDError("HD public key can't sign")
-        return self.key.sign(msg_hash)
+        pass
 
     def schnorr_sign(self, msg_hash):
-        if not self.is_private:
-            raise HDError("HD public key can't sign")
-        return self.key.schnorr_sign(msg_hash)
+        pass
 
     def verify(self, sig, msg_hash) -> bool:
-        return self.key.verify(sig, msg_hash)
+        pass
 
     def schnorr_verify(self, sig, msg_hash) -> bool:
-        return self.key.schnorr_verify(sig, msg_hash)
+        pass
 
     def __eq__(self, other):
         # skip version
@@ -259,27 +225,7 @@ def detect_version(path, default="xprv", network=None) -> bytes:
     Detects slip-132 version from the path for certain network.
     Trying to be smart, use if you want, but with care.
     """
-    key = default
-    net = network
-    if network is None:
-        net = NETWORKS["main"]
-    if isinstance(path, str):
-        path = parse_path(path)
-    if len(path) == 0:
-        return network[key]
-    if path[0] == HARDENED_INDEX + 84:
-        key = "z" + default[1:]
-    elif path[0] == HARDENED_INDEX + 49:
-        key = "y" + default[1:]
-    elif path[0] == HARDENED_INDEX + 48:
-        if len(path) >= 4:
-            if path[3] == HARDENED_INDEX + 1:
-                key = "Y" + default[1:]
-            elif path[3] == HARDENED_INDEX + 2:
-                key = "Z" + default[1:]
-    if network is None and len(path) > 1 and path[1] == HARDENED_INDEX + 1:
-        net = NETWORKS["test"]
-    return net[key]
+    pass
 
 
 def _parse_der_item(e: str) -> int:
@@ -300,10 +246,4 @@ def parse_path(path: str) -> list:
 
 
 def path_to_str(path: list, fingerprint=None) -> str:
-    s = "m" if fingerprint is None else hexlify(fingerprint).decode()
-    for el in path:
-        if el >= HARDENED_INDEX:
-            s += "/%dh" % (el - HARDENED_INDEX)
-        else:
-            s += "/%d" % el
-    return s
+    pass

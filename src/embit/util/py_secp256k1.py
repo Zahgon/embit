@@ -80,10 +80,7 @@ def ec_pubkey_serialize(pubkey, flag=EC_COMPRESSED, context=None):
 
 
 def ecdsa_signature_parse_compact(compact_sig, context=None):
-    if len(compact_sig) != 64:
-        raise ValueError("Compact signature should be 64 bytes long")
-    sig = _reverse64(compact_sig)
-    return sig
+    pass
 
 
 def ecdsa_signature_parse_der(der, context=None):
@@ -144,41 +141,19 @@ def ecdsa_signature_serialize_der(sig, context=None):
 
 
 def ecdsa_signature_serialize_compact(sig, context=None):
-    if len(sig) != 64:
-        raise ValueError("Signature should be 64 bytes long")
-    return _reverse64(sig)
+    pass
 
 
 def ecdsa_signature_normalize(sig, context=None):
-    if len(sig) != 64:
-        raise ValueError("Signature should be 64 bytes long")
-    r = int.from_bytes(sig[:32], "little")
-    s = int.from_bytes(sig[32:], "little")
-    if s >= _key.SECP256K1_ORDER_HALF:
-        s = _key.SECP256K1_ORDER - s
-    return r.to_bytes(32, "little") + s.to_bytes(32, "little")
+    pass
 
 
 def ecdsa_verify(sig, msg, pub, context=None):
-    if len(sig) != 64:
-        raise ValueError("Signature should be 64 bytes long")
-    if len(msg) != 32:
-        raise ValueError("Message should be 32 bytes long")
-    if len(pub) != 64:
-        raise ValueError("Public key should be 64 bytes long")
-    pubkey = _pubkey_parse(pub)
-    return pubkey.verify_ecdsa(ecdsa_signature_serialize_der(sig), msg)
+    pass
 
 
 def ecdsa_sign(msg, secret, nonce_function=None, extra_data=None, context=None):
-    if len(msg) != 32:
-        raise ValueError("Message should be 32 bytes long")
-    if len(secret) != 32:
-        raise ValueError("Secret key should be 32 bytes long")
-    pk = _key.ECKey()
-    pk.set(secret, False)
-    sig = pk.sign_ecdsa(msg, nonce_function, extra_data)
-    return ecdsa_signature_parse_der(sig)
+    pass
 
 
 def ec_seckey_verify(secret, context=None):
@@ -206,15 +181,11 @@ def ec_pubkey_negate(pubkey, context=None):
 
 
 def ec_privkey_tweak_add(secret, tweak, context=None):
-    res = ec_privkey_add(secret, tweak)
-    for i in range(len(secret)):
-        secret[i] = res[i]
+    pass
 
 
 def ec_pubkey_tweak_add(pub, tweak, context=None):
-    res = ec_pubkey_add(pub, tweak)
-    for i in range(len(pub)):
-        pub[i] = res[i]
+    pass
 
 
 def ec_privkey_add(secret, tweak, context=None):
@@ -274,116 +245,39 @@ def ec_pubkey_add(pub, tweak, context=None):
 
 
 def xonly_pubkey_from_pubkey(pubkey, context=None):
-    if len(pubkey) != 64:
-        raise ValueError("Pubkey should be 64 bytes long")
-    sec = ec_pubkey_serialize(pubkey)
-    parity = sec[0] == 0x03
-    pub = ec_pubkey_parse(b"\x02" + sec[1:33])
-    return pub, parity
+    pass
 
 
 def schnorrsig_verify(sig, msg, pubkey, context=None):
-    if len(sig) != 64:
-        raise ValueError("Signature should be 64 bytes long")
-    if len(msg) != 32:
-        raise ValueError("Message should be 32 bytes long")
-    if len(pubkey) != 64:
-        raise ValueError("Public key should be 64 bytes long")
-    sec = ec_pubkey_serialize(pubkey)
-    return _key.verify_schnorr(sec[1:33], sig, msg)
+    pass
 
 
 def keypair_create(secret, context=None):
-    pub = ec_pubkey_create(secret)
-    pub2, parity = xonly_pubkey_from_pubkey(pub)
-    keypair = secret + pub
-    return keypair
+    pass
 
 
 def schnorrsig_sign(msg, keypair, nonce_function=None, extra_data=None, context=None):
-    if len(msg) != 32:
-        raise ValueError("Message should be 32 bytes long")
-    if len(keypair) == 32:
-        keypair = keypair_create(keypair, context=context)
-    if len(keypair) != 96:
-        raise ValueError("Keypair should be 96 bytes long")
-    return _key.sign_schnorr(keypair[:32], msg, extra_data)
+    pass
 
 
 # recoverable
 
 
 def ecdsa_sign_recoverable(msg, secret, context=None):
-    sig = ecdsa_sign(msg, secret)
-    pub = ec_pubkey_create(secret)
-    # Search for correct index. Not efficient but I am lazy.
-    # For efficiency use c-bindings to libsecp256k1
-    for i in range(4):
-        if ecdsa_recover(sig + bytes([i]), msg) == pub:
-            return sig + bytes([i])
-    raise ValueError("Failed to sign")
+    pass
 
 
 def ecdsa_recoverable_signature_serialize_compact(sig, context=None):
-    if len(sig) != 65:
-        raise ValueError("Recoverable signature should be 65 bytes long")
-    compact = ecdsa_signature_serialize_compact(sig[:64])
-    return compact, sig[64]
+    pass
 
 
 def ecdsa_recoverable_signature_parse_compact(compact_sig, recid, context=None):
-    if len(compact_sig) != 64:
-        raise ValueError("Signature should be 64 bytes long")
-    # TODO: also check r value so recid > 2 makes sense
-    if recid < 0 or recid > 4:
-        raise ValueError("Failed parsing compact signature")
-    return ecdsa_signature_parse_compact(compact_sig) + bytes([recid])
+    pass
 
 
 def ecdsa_recoverable_signature_convert(sigin, context=None):
-    if len(sigin) != 65:
-        raise ValueError("Recoverable signature should be 65 bytes long")
-    return sigin[:64]
+    pass
 
 
 def ecdsa_recover(sig, msghash, context=None):
-    if len(sig) != 65:
-        raise ValueError("Recoverable signature should be 65 bytes long")
-    if len(msghash) != 32:
-        raise ValueError("Message should be 32 bytes long")
-    idx = sig[-1]
-    r = int.from_bytes(sig[:32], "little")
-    s = int.from_bytes(sig[32:64], "little")
-    z = int.from_bytes(msghash, "big")
-    # r = Rx mod N, so R can be 02x, 03x, 02(N+x), 03(N+x)
-    # two latter cases only if N+x < P
-    r_candidates = [
-        b"\x02" + r.to_bytes(32, "big"),
-        b"\x03" + r.to_bytes(32, "big"),
-    ]
-    if r + _key.SECP256K1_ORDER < _key.SECP256K1_FIELD_SIZE:
-        r2 = r + _key.SECP256K1_ORDER
-        r_candidates = r_candidates + [
-            b"\x02" + r2.to_bytes(32, "big"),
-            b"\x03" + r2.to_bytes(32, "big"),
-        ]
-    if idx >= len(r_candidates):
-        raise ValueError("Failed to recover public key")
-    R = _key.ECPubKey()
-    R.set(r_candidates[idx])
-    # s = (z + d * r)/k
-    # (R*s/r - z/r*G) = P
-    rinv = _key.modinv(r, _key.SECP256K1_ORDER)
-    u1 = (s * rinv) % _key.SECP256K1_ORDER
-    u2 = (z * rinv) % _key.SECP256K1_ORDER
-    P1 = _key.SECP256K1.mul([(R.p, u1)])
-    P2 = _key.SECP256K1.negate(_key.SECP256K1.mul([(_key.SECP256K1_G, u2)]))
-    P = _key.SECP256K1.affine(_key.SECP256K1.add(P1, P2))
-    result = P[0].to_bytes(32, "little") + P[1].to_bytes(32, "little")
-    # verify signature at the end
-    pubkey = _pubkey_parse(result)
-    if not pubkey.is_valid:
-        raise ValueError("Failed to recover public key")
-    if not ecdsa_verify(sig[:64], msghash, result):
-        raise ValueError("Failed to recover public key")
-    return result
+    pass

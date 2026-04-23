@@ -86,54 +86,27 @@ class GlobalTransactionView:
 
     @property
     def version(self):
-        if self._version is None:
-            self.stream.seek(self.offset)
-            self._version = int.from_bytes(self.stream.read(4), "little")
-        return self._version
+        pass
 
     @property
     def num_vin(self):
-        if self._num_vin is None:
-            self.stream.seek(self.offset + self.NUM_VIN_OFFSET)
-            self._num_vin = compact.read_from(self.stream)
-        return self._num_vin
+        pass
 
     @property
     def num_vout(self):
-        if self._num_vout is None:
-            # version, n_vin, n_vin * len(vin)
-            self.stream.seek(self.vin0_offset + self.LEN_VIN * self.num_vin)
-            self._num_vout = compact.read_from(self.stream)
-        return self._num_vout
+        pass
 
     @property
     def vin0_offset(self):
-        if self._vin0_offset is None:
-            self._vin0_offset = (
-                self.offset + self.NUM_VIN_OFFSET + len(compact.to_bytes(self.num_vin))
-            )
-        return self._vin0_offset
+        pass
 
     @property
     def vout0_offset(self):
-        if self._vout0_offset is None:
-            self._vout0_offset = (
-                self.vin0_offset
-                + self.LEN_VIN * self.num_vin
-                + len(compact.to_bytes(self.num_vout))
-            )
-        return self._vout0_offset
+        pass
 
     @property
     def locktime(self):
-        if self._locktime is None:
-            self.stream.seek(self.vout0_offset)
-            n = self.num_vout
-            while n:
-                self._skip_output()
-                n -= 1
-            self._locktime = int.from_bytes(self.stream.read(4), "little")
-        return self._locktime
+        pass
 
     def vin(self, i):
         if i < 0 or i >= self.num_vin:
@@ -200,74 +173,11 @@ class PSBTView:
 
     def clear_cache(self):
         # cache for digests
-        self._hash_prevouts = None
-        self._hash_sequence = None
-        self._hash_outputs = None
-        self._hash_amounts = None
-        self._hash_script_pubkeys = None
+        pass
 
     @classmethod
     def view(cls, stream, offset=None, compress=CompressMode.KEEP_ALL):
-        if offset is None and hasattr(stream, "tell"):
-            offset = stream.tell()
-        offset = offset or 0
-        # current offset
-        cur = offset
-        # check magic
-        if stream.read(len(cls.MAGIC)) != cls.MAGIC:
-            raise PSBTError("Invalid PSBT magic")
-        cur += len(cls.MAGIC)
-        # first we parse the global scope and see if we have tx there
-        version = None
-        num_inputs = None
-        num_outputs = None
-        tx_offset = None
-        while True:
-            # read key and update cursor
-            key = read_string(stream)
-            cur += len(key) + len(compact.to_bytes(len(key)))
-            # separator
-            if len(key) == 0:
-                break
-            if key in [b"\xfb", b"\x04", b"\x05"]:
-                value = read_string(stream)
-                cur += len(value) + len(compact.to_bytes(len(value)))
-                if key == b"\xfb":
-                    version = int.from_bytes(value, "little")
-                elif key == b"\x04":
-                    num_inputs = compact.from_bytes(value)
-                elif key == b"\x05":
-                    num_outputs = compact.from_bytes(value)
-            elif key == b"\x00":
-                # we found global transaction
-                if version == 2:
-                    raise PSBTError("Global transaction with version 2 PSBT")
-                if (num_inputs is not None) or (num_outputs is not None):
-                    raise PSBTError("Invalid global transaction")
-                tx_len = compact.read_from(stream)
-                cur += len(compact.to_bytes(tx_len))
-                tx_offset = cur
-                tx = cls.TX_CLS(stream, tx_offset)
-                num_inputs = tx.num_vin
-                num_outputs = tx.num_vout
-                # seek to the end of transaction
-                stream.seek(tx_offset + tx_len)
-                cur += tx_len
-            else:
-                cur += skip_string(stream)
-        first_scope = cur
-        if None in [version or tx_offset, num_inputs, num_outputs]:
-            raise PSBTError("Missing something important in PSBT")
-        return cls(
-            stream,
-            num_inputs,
-            num_outputs,
-            offset,
-            first_scope,
-            version,
-            tx_offset,
-            compress,
-        )
+        pass
 
     def _skip_scope(self):
         off = 0
@@ -365,17 +275,11 @@ class PSBTView:
 
     @property
     def locktime(self):
-        if self._locktime is None:
-            v = self.get_value(b"\x03")
-            self._locktime = int.from_bytes(v, "little") if v is not None else 0
-        return self._locktime
+        pass
 
     @property
     def tx_version(self):
-        if self._tx_version is None:
-            v = self.get_value(b"\x02")
-            self._tx_version = int.from_bytes(v, "little") if v is not None else 0
-        return self._tx_version
+        pass
 
     def seek_to_value(self, key_start, from_current=False):
         """
@@ -406,32 +310,13 @@ class PSBTView:
             return read_string(self.stream)
 
     def hash_prevouts(self):
-        if self._hash_prevouts is None:
-            h = hashlib.sha256()
-            for i in range(self.num_inputs):
-                inp = self.vin(i)
-                h.update(bytes(reversed(inp.txid)))
-                h.update(inp.vout.to_bytes(4, "little"))
-            self._hash_prevouts = h.digest()
-        return self._hash_prevouts
+        pass
 
     def hash_sequence(self):
-        if self._hash_sequence is None:
-            h = hashlib.sha256()
-            for i in range(self.num_inputs):
-                inp = self.vin(i)
-                h.update(inp.sequence.to_bytes(4, "little"))
-            self._hash_sequence = h.digest()
-        return self._hash_sequence
+        pass
 
     def hash_outputs(self):
-        if self._hash_outputs is None:
-            h = hashlib.sha256()
-            for i in range(self.num_outputs):
-                out = self.vout(i)
-                h.update(out.serialize())
-            self._hash_outputs = h.digest()
-        return self._hash_outputs
+        pass
 
     def hash_amounts(self, amounts):
         if self._hash_amounts is None:
@@ -456,180 +341,17 @@ class PSBTView:
         codeseparator_pos=None,
     ):
         """check out bip-341"""
-        # TODO: refactor, it's almost a complete copy of tx.sighash_taproot
-        if input_index < 0 or input_index >= self.num_inputs:
-            raise PSBTError("Invalid input index")
-        if len(values) != self.num_inputs:
-            raise PSBTError("All spent amounts are required")
-        sh, anyonecanpay = SIGHASH.check(sighash)
-        h = hashes.tagged_hash_init("TapSighash", b"\x00")
-        h.update(bytes([sighash]))
-        h.update(self.tx_version.to_bytes(4, "little"))
-        h.update(self.locktime.to_bytes(4, "little"))
-        if not anyonecanpay:
-            h.update(self.hash_prevouts())
-            h.update(self.hash_amounts(values))
-            h.update(self.hash_script_pubkeys(script_pubkeys))
-            h.update(self.hash_sequence())
-        if sh not in [SIGHASH.SINGLE, SIGHASH.NONE]:
-            h.update(self.hash_outputs())
-        # data about this input
-        h.update(bytes([2 * ext_flag + int(annex is not None)]))
-        if anyonecanpay:
-            vin = self.vin(input_index)
-            h.update(vin.serialize())
-            h.update(values[input_index].to_bytes(8, "little"))
-            h.update(script_pubkeys[input_index].serialize())
-            h.update(vin.sequence.to_bytes(4, "little"))
-        else:
-            h.update(input_index.to_bytes(4, "little"))
-        if annex is not None:
-            h.update(hashes.sha256(compact.to_bytes(len(annex)) + annex))
-        if sh == SIGHASH.SINGLE:
-            h.update(self.vout(input_index).serialize())
-        if script is not None:
-            h.update(
-                hashes.tagged_hash(
-                    "TapLeaf", bytes([leaf_version]) + script.serialize()
-                )
-            )
-            h.update(b"\x00")
-            h.update(
-                b"\xff\xff\xff\xff"
-                if codeseparator_pos is None
-                else codeseparator_pos.to_bytes(4, "little")
-            )
-        return h.digest()
+        pass
 
     def sighash_segwit(self, input_index, script_pubkey, value, sighash=SIGHASH.ALL):
         """check out bip-143"""
-        if input_index < 0 or input_index >= self.num_inputs:
-            raise PSBTError("Invalid input index")
-        sh, anyonecanpay = SIGHASH.check(sighash)
-        # default sighash is used only in taproot
-        if sh == SIGHASH.DEFAULT:
-            sh = SIGHASH.ALL
-        inp = self.vin(input_index)
-        zero = b"\x00" * 32  # for sighashes
-        h = hashlib.sha256()
-        h.update(self.tx_version.to_bytes(4, "little"))
-        if anyonecanpay:
-            h.update(zero)
-        else:
-            h.update(hashlib.sha256(self.hash_prevouts()).digest())
-        if anyonecanpay or sh in [SIGHASH.NONE, SIGHASH.SINGLE]:
-            h.update(zero)
-        else:
-            h.update(hashlib.sha256(self.hash_sequence()).digest())
-        h.update(bytes(reversed(inp.txid)))
-        h.update(inp.vout.to_bytes(4, "little"))
-        h.update(script_pubkey.serialize())
-        h.update(int(value).to_bytes(8, "little"))
-        h.update(inp.sequence.to_bytes(4, "little"))
-        if sh not in {SIGHASH.NONE, SIGHASH.SINGLE}:
-            h.update(hashlib.sha256(self.hash_outputs()).digest())
-        elif sh == SIGHASH.SINGLE and input_index < self.num_outputs:
-            h.update(
-                hashlib.sha256(
-                    hashlib.sha256(self.vout(input_index).serialize()).digest()
-                ).digest()
-            )
-        else:
-            h.update(zero)
-        h.update(self.locktime.to_bytes(4, "little"))
-        h.update(sighash.to_bytes(4, "little"))
-        return hashlib.sha256(h.digest()).digest()
+        pass
 
     def sighash_legacy(self, input_index, script_pubkey, sighash=SIGHASH.ALL):
-        if input_index < 0 or input_index >= self.num_inputs:
-            raise PSBTError("Invalid input index")
-        sh, anyonecanpay = SIGHASH.check(sighash)
-        # default sighash is used only in taproot
-        if sh == SIGHASH.DEFAULT:
-            sh = SIGHASH.ALL
-        # no corresponding output for this input, we sign 00...01
-        if sh == SIGHASH.SINGLE and input_index >= self.num_outputs:
-            return b"\x00" * 31 + b"\x01"
-
-        h = hashlib.sha256()
-        h.update(self.tx_version.to_bytes(4, "little"))
-        # ANYONECANPAY - only one input is serialized
-        if anyonecanpay:
-            h.update(compact.to_bytes(1))
-            h.update(self.vin(input_index).serialize(script_pubkey))
-        else:
-            h.update(compact.to_bytes(self.num_inputs))
-            for i in range(self.num_inputs):
-                inp = self.vin(i)
-                if input_index == i:
-                    h.update(inp.serialize(script_pubkey))
-                else:
-                    h.update(inp.serialize(Script(b""), sighash))
-        # no outputs
-        if sh == SIGHASH.NONE:
-            h.update(compact.to_bytes(0))
-        # one output on the same index, others are empty
-        elif sh == SIGHASH.SINGLE:
-            h.update(compact.to_bytes(input_index + 1))
-            empty = TransactionOutput(0xFFFFFFFF, Script(b"")).serialize()
-            # this way we commit to input index
-            for i in range(input_index):
-                h.update(empty)
-            # last is ours
-            h.update(self.vout(input_index).serialize())
-        elif sh == SIGHASH.ALL:
-            h.update(compact.to_bytes(self.num_outputs))
-            for i in range(self.num_outputs):
-                out = self.vout(i)
-                h.update(out.serialize())
-        else:
-            # shouldn't happen
-            raise PSBTError("Invalid sighash")
-        h.update(self.locktime.to_bytes(4, "little"))
-        h.update(sighash.to_bytes(4, "little"))
-        return hashlib.sha256(h.digest()).digest()
+        pass
 
     def sighash(self, i, sighash=SIGHASH.ALL, input_scope=None, **kwargs):
-        inp = self.input(i) if input_scope is None else input_scope
-
-        if inp.is_taproot:
-            values = []
-            scripts = []
-            # TODO: not very optimal. Maybe use build_cache() or something?
-            for idx in range(self.num_inputs):
-                inp = self.input(idx)
-                values.append(inp.utxo.value)
-                scripts.append(inp.utxo.script_pubkey)
-            return self.sighash_taproot(
-                i,
-                script_pubkeys=scripts,
-                values=values,
-                sighash=sighash,
-                **kwargs,
-            )
-
-        value = inp.utxo.value
-        sc = inp.witness_script or inp.redeem_script or inp.utxo.script_pubkey
-
-        # detect if it is a segwit input
-        is_segwit = (
-            inp.witness_script
-            or inp.witness_utxo
-            or inp.utxo.script_pubkey.script_type() in {"p2wpkh", "p2wsh"}
-            or (
-                inp.redeem_script
-                and inp.redeem_script.script_type() in {"p2wpkh", "p2wsh"}
-            )
-        )
-        # convert to p2pkh according to bip143
-        if sc.script_type() == "p2wpkh":
-            sc = script.p2pkh_from_p2wpkh(sc)
-
-        if is_segwit:
-            h = self.sighash_segwit(i, sc, value, sighash=sighash)
-        else:
-            h = self.sighash_legacy(i, sc, sighash=sighash)
-        return h
+        pass
 
     def sign_input_with_tapkey(
         self,
@@ -639,52 +361,7 @@ class PSBTView:
         sighash=SIGHASH.DEFAULT,
     ) -> int:
         """Sign taproot input with key. Signs with internal or leaf key."""
-        # get input ourselves if not provided
-        inp = inp or self.input(input_index)
-        if not inp.is_taproot:
-            return 0
-        # check if key is internal key
-        pk = key.taproot_tweak(inp.taproot_merkle_root or b"")
-        if pk.xonly() in inp.utxo.script_pubkey.data:
-            h = self.sighash(
-                input_index,
-                sighash=sighash,
-            )
-            sig = pk.schnorr_sign(h)
-            wit = sig.serialize()
-            if sighash != SIGHASH.DEFAULT:
-                wit += bytes([sighash])
-            # TODO: maybe better to put into internal key sig field
-            inp.final_scriptwitness = Witness([wit])
-            # no need to sign anything else
-            return 1
-        counter = 0
-        # negate if necessary
-        pub = ec.PublicKey.from_xonly(key.xonly())
-        # iterate over leafs and sign
-        for ctrl, sc in inp.taproot_scripts.items():
-            if pub.xonly() not in sc:
-                continue
-            leaf_version = sc[-1]
-            script = Script(sc[:-1])
-            h = self.sighash(
-                input_index,
-                sighash=sighash,
-                ext_flag=1,
-                script=script,
-                leaf_version=leaf_version,
-            )
-            sig = key.schnorr_sign(h)
-            leaf = hashes.tagged_hash(
-                "TapLeaf", bytes([leaf_version]) + script.serialize()
-            )
-            sigdata = sig.serialize()
-            # append sighash if necessary
-            if sighash != SIGHASH.DEFAULT:
-                sigdata += bytes([sighash])
-            inp.taproot_sigs[(pub, leaf)] = sigdata
-            counter += 1
-        return counter
+        pass
 
     def sign_input(
         self, i, root, sig_stream, sighash=SIGHASH.DEFAULT, extra_scope_data=None
@@ -697,138 +374,7 @@ class PSBTView:
         As PSBTView is read-only it can't change anything in PSBT,
         that's why you may need extra_scope_data.
         """
-        if i < 0 or i >= self.num_inputs:
-            raise PSBTError("Invalid input number")
-
-        # if WIF - fingerprint is None
-        fingerprint = None
-        # if descriptor key
-        if hasattr(root, "origin"):
-            if not root.is_private:  # pubkey can't sign
-                return 0
-            if root.is_extended:  # use fingerprint only for HDKey
-                fingerprint = root.fingerprint
-            else:
-                root = root.key  # WIF key
-        # if HDKey
-        if not fingerprint and hasattr(root, "my_fingerprint"):
-            fingerprint = root.my_fingerprint
-
-        rootpub = root.get_public_key()
-        sec = rootpub.sec()
-        pkh = hashes.hash160(sec)
-
-        inp = self.input(i)
-        if extra_scope_data is not None:
-            inp.update(extra_scope_data)
-
-        # SIGHASH.DEFAULT is only for taproot, fallback to SIGHASH.ALL for other inputs
-        required_sighash = sighash
-        if not inp.is_taproot and required_sighash == SIGHASH.DEFAULT:
-            required_sighash = SIGHASH.ALL
-
-        # check which sighash to use
-        inp_sighash = inp.sighash_type
-        if inp_sighash is None:
-            inp_sighash = required_sighash or SIGHASH.DEFAULT
-        if not inp.is_taproot and inp_sighash == SIGHASH.DEFAULT:
-            inp_sighash = SIGHASH.ALL
-
-        # if input sighash is set and is different from required sighash
-        # we don't sign this input
-        # except DEFAULT is functionally the same as ALL
-        if required_sighash is not None and inp_sighash != required_sighash:
-            if inp_sighash not in {
-                SIGHASH.DEFAULT,
-                SIGHASH.ALL,
-            } or required_sighash not in {SIGHASH.DEFAULT, SIGHASH.ALL}:
-                return 0
-
-        # get all possible derivations with matching fingerprint
-        bip32_derivations = OrderedDict()
-        if fingerprint:
-            # if taproot derivations are present add them
-            for pub in inp.taproot_bip32_derivations:
-                (_leafs, derivation) = inp.taproot_bip32_derivations[pub]
-                if derivation.fingerprint == fingerprint:
-                    # Add only if not already present
-                    if (pub, derivation) not in bip32_derivations:
-                        bip32_derivations[(pub, derivation)] = True
-
-            # segwit and legacy derivations
-            for pub in inp.bip32_derivations:
-                derivation = inp.bip32_derivations[pub]
-                if derivation.fingerprint == fingerprint:
-                    if (pub, derivation) not in bip32_derivations:
-                        bip32_derivations[(pub, derivation)] = True
-
-        # get derived keys for signing
-        derived_keypairs = OrderedDict()  # (prv, pub)
-        for pub, derivation in bip32_derivations:
-            der = derivation.derivation
-            # descriptor key has origin derivation that we take into account
-            if hasattr(root, "origin"):
-                if root.origin:
-                    if root.origin.derivation != der[: len(root.origin.derivation)]:
-                        # derivation doesn't match - go to next input
-                        continue
-                    der = der[len(root.origin.derivation) :]
-                hdkey = root.key.derive(der)
-            else:
-                hdkey = root.derive(der)
-
-            if hdkey.xonly() != pub.xonly():
-                raise PSBTError("Derivation path doesn't look right")
-            # Insert into derived_keypairs if not present
-            if (hdkey.key, pub) not in derived_keypairs:
-                derived_keypairs[(hdkey.key, pub)] = True
-
-        counter = 0
-        # sign with taproot key
-        if inp.is_taproot:
-            # try to sign with individual private key (WIF)
-            # or with root without derivations
-            counter += self.sign_input_with_tapkey(
-                root,
-                i,
-                inp,
-                sighash=inp_sighash,
-            )
-            # sign with all derived keys
-            for prv, pub in derived_keypairs:
-                counter += self.sign_input_with_tapkey(
-                    prv,
-                    i,
-                    inp,
-                    sighash=inp_sighash,
-                )
-            if inp.final_scriptwitness:
-                ser_string(sig_stream, b"\x08")
-                ser_string(sig_stream, inp.final_scriptwitness.serialize())
-
-            for pub, leaf in inp.taproot_sigs:
-                ser_string(sig_stream, b"\x14" + pub.xonly() + leaf)
-                ser_string(sig_stream, inp.taproot_sigs[(pub, leaf)])
-            return counter
-
-        h = self.sighash(i, sighash=inp_sighash, input_scope=inp)
-        sc = inp.witness_script or inp.redeem_script or inp.utxo.script_pubkey
-
-        # check if root is included in the script
-        if sec in sc.data or pkh in sc.data:
-            sig = root.sign(h)
-            # sig plus sighash flag
-            inp.partial_sigs[rootpub] = sig.serialize() + bytes([inp_sighash])
-            counter += 1
-        for prv, pub in derived_keypairs:
-            sig = prv.sign(h)
-            # sig plus sighash flag
-            inp.partial_sigs[pub] = sig.serialize() + bytes([inp_sighash])
-            counter += 1
-        for pub in inp.partial_sigs:
-            ser_string(sig_stream, b"\x02" + pub.serialize())
-            ser_string(sig_stream, inp.partial_sigs[pub])
-        return counter
+        pass
 
     def sign_with(self, root, sig_stream, sighash=SIGHASH.DEFAULT) -> int:
         """
@@ -839,20 +385,7 @@ class PSBTView:
         so if PSBT is asking to sign with a different sighash this function won't sign.
         If you want to sign with sighashes provided in the PSBT - set sighash=None.
         """
-        counter = 0
-        for i in range(self.num_inputs):
-            # check if it's a descriptor, and sign with
-            # all private keys in this descriptor
-            if hasattr(root, "keys"):
-                for k in root.keys:
-                    if hasattr(k, "is_private") and k.is_private:
-                        counter += self.sign_input(i, k, sig_stream, sighash=sighash)
-            else:
-                # just sign with the key
-                counter += self.sign_input(i, root, sig_stream, sighash=sighash)
-            # add separator
-            sig_stream.write(b"\x00")
-        return counter
+        pass
 
     def write_to(
         self,

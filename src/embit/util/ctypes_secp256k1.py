@@ -24,11 +24,7 @@ _lock = threading.Lock()
 
 # @locked decorator
 def locked(func):
-    def wrapper(*args, **kwargs):
-        with _lock:
-            return func(*args, **kwargs)
-
-    return wrapper
+    pass
 
 
 # Flags to pass to context_create.
@@ -483,10 +479,7 @@ _secp = _init()
 # bindings equal to ones in micropython
 @locked
 def context_randomize(seed, context=_secp.ctx):
-    if len(seed) != 32:
-        raise ValueError("Seed should be 32 bytes long")
-    if _secp.secp256k1_context_randomize(context, seed) == 0:
-        raise RuntimeError("Failed to randomize context")
+    pass
 
 
 @locked
@@ -533,13 +526,7 @@ def ec_pubkey_serialize(pubkey, flag=EC_COMPRESSED, context=_secp.ctx):
 
 @locked
 def ecdsa_signature_parse_compact(compact_sig, context=_secp.ctx):
-    if len(compact_sig) != 64:
-        raise ValueError("Compact signature should be 64 bytes long")
-    sig = bytes(64)
-    r = _secp.secp256k1_ecdsa_signature_parse_compact(context, sig, compact_sig)
-    if r == 0:
-        raise ValueError("Failed parsing compact signature")
-    return sig
+    pass
 
 
 @locked
@@ -565,51 +552,22 @@ def ecdsa_signature_serialize_der(sig, context=_secp.ctx):
 
 @locked
 def ecdsa_signature_serialize_compact(sig, context=_secp.ctx):
-    if len(sig) != 64:
-        raise ValueError("Signature should be 64 bytes long")
-    ser = bytes(64)
-    r = _secp.secp256k1_ecdsa_signature_serialize_compact(context, ser, sig)
-    if r == 0:
-        raise ValueError("Failed serializing der signature")
-    return ser
+    pass
 
 
 @locked
 def ecdsa_signature_normalize(sig, context=_secp.ctx):
-    if len(sig) != 64:
-        raise ValueError("Signature should be 64 bytes long")
-    sig2 = bytes(64)
-    r = _secp.secp256k1_ecdsa_signature_normalize(context, sig2, sig)
-    return sig2
+    pass
 
 
 @locked
 def ecdsa_verify(sig, msg, pub, context=_secp.ctx):
-    if len(sig) != 64:
-        raise ValueError("Signature should be 64 bytes long")
-    if len(msg) != 32:
-        raise ValueError("Message should be 32 bytes long")
-    if len(pub) != 64:
-        raise ValueError("Public key should be 64 bytes long")
-    r = _secp.secp256k1_ecdsa_verify(context, sig, msg, pub)
-    return bool(r)
+    pass
 
 
 @locked
 def ecdsa_sign(msg, secret, nonce_function=None, extra_data=None, context=_secp.ctx):
-    if len(msg) != 32:
-        raise ValueError("Message should be 32 bytes long")
-    if len(secret) != 32:
-        raise ValueError("Secret key should be 32 bytes long")
-    if extra_data and len(extra_data) != 32:
-        raise ValueError("Extra data should be 32 bytes long")
-    sig = bytes(64)
-    r = _secp.secp256k1_ecdsa_sign(
-        context, sig, msg, secret, nonce_function, extra_data
-    )
-    if r == 0:
-        raise ValueError("Failed to sign")
-    return sig
+    pass
 
 
 @locked
@@ -641,24 +599,12 @@ def ec_pubkey_negate(pubkey, context=_secp.ctx):
 
 @locked
 def ec_privkey_tweak_add(secret, tweak, context=_secp.ctx):
-    if len(secret) != 32 or len(tweak) != 32:
-        raise ValueError("Secret and tweak should both be 32 bytes long")
-    t = _copy(tweak)
-    if _secp.secp256k1_ec_privkey_tweak_add(context, secret, tweak) == 0:
-        raise ValueError("Failed to tweak the secret")
-    return None
+    pass
 
 
 @locked
 def ec_pubkey_tweak_add(pub, tweak, context=_secp.ctx):
-    if len(pub) != 64:
-        raise ValueError("Public key should be 64 bytes long")
-    if len(tweak) != 32:
-        raise ValueError("Tweak should be 32 bytes long")
-    t = _copy(tweak)
-    if _secp.secp256k1_ec_pubkey_tweak_add(context, pub, tweak) == 0:
-        raise ValueError("Failed to tweak the public key")
-    return None
+    pass
 
 
 @locked
@@ -687,10 +633,7 @@ def ec_pubkey_add(pub, tweak, context=_secp.ctx):
 
 @locked
 def ec_privkey_tweak_mul(secret, tweak, context=_secp.ctx):
-    if len(secret) != 32 or len(tweak) != 32:
-        raise ValueError("Secret and tweak should both be 32 bytes long")
-    if _secp.secp256k1_ec_privkey_tweak_mul(context, secret, tweak) == 0:
-        raise ValueError("Failed to tweak the secret")
+    pass
 
 
 @locked
@@ -716,155 +659,56 @@ def ec_pubkey_combine(*args, context=_secp.ctx):
 # ecdh
 @locked
 def ecdh(pubkey, scalar, hashfn=None, data=None, context=_secp.ctx):
-    if not len(pubkey) == 64:
-        raise ValueError("Pubkey should be 64 bytes long")
-    if not len(scalar) == 32:
-        raise ValueError("Scalar should be 32 bytes long")
-    secret = bytes(32)
-    if hashfn is None:
-        res = _secp.secp256k1_ecdh(context, secret, pubkey, scalar, None, None)
-    else:
-
-        def _hashfn(out, x, y):
-            x = ctypes.string_at(x, 32)
-            y = ctypes.string_at(y, 32)
-            try:
-                res = hashfn(x, y, data)
-            except Exception as e:
-                return 0
-            out = cast(out, POINTER(c_char * 32))
-            out.contents.value = res
-            return 1
-
-        HASHFN = CFUNCTYPE(c_int, c_void_p, c_void_p, c_void_p)
-        res = _secp.secp256k1_ecdh(
-            context, secret, pubkey, scalar, HASHFN(_hashfn), data
-        )
-    if res != 1:
-        raise RuntimeError("Failed to compute the shared secret")
-    return secret
+    pass
 
 
 # schnorrsig
 @locked
 def xonly_pubkey_from_pubkey(pubkey, context=_secp.ctx):
-    if len(pubkey) != 64:
-        raise ValueError("Pubkey should be 64 bytes long")
-    pointer = POINTER(c_int)
-    parity = pointer(c_int(0))
-    xonly_pub = bytes(64)
-    res = _secp.secp256k1_xonly_pubkey_from_pubkey(context, xonly_pub, parity, pubkey)
-    if res != 1:
-        raise RuntimeError("Failed to convert the pubkey")
-    return xonly_pub, bool(parity.contents.value)
+    pass
 
 
 @locked
 def schnorrsig_verify(sig, msg, pubkey, context=_secp.ctx):
-    if len(sig) != 64:
-        raise ValueError("Signature should be 64 bytes long")
-    if len(msg) != 32:
-        raise ValueError("Message should be 32 bytes long")
-    if len(pubkey) != 64:
-        raise ValueError("Public key should be 64 bytes long")
-    res = _secp.secp256k1_schnorrsig_verify(context, sig, msg, pubkey)
-    return bool(res)
+    pass
 
 
 @locked
 def keypair_create(secret, context=_secp.ctx):
-    if len(secret) != 32:
-        raise ValueError("Secret key should be 32 bytes long")
-    keypair = bytes(96)
-    r = _secp.secp256k1_keypair_create(context, keypair, secret)
-    if r == 0:
-        raise ValueError("Failed to create keypair")
-    return keypair
+    pass
 
 
 # not @locked because it uses keypair_create inside
 def schnorrsig_sign(
     msg, keypair, nonce_function=None, extra_data=None, context=_secp.ctx
 ):
-    if len(msg) != 32:
-        raise ValueError("Message should be 32 bytes long")
-    if len(keypair) == 32:
-        keypair = keypair_create(keypair, context=context)
-    with _lock:
-        if len(keypair) != 96:
-            raise ValueError("Keypair should be 96 bytes long")
-        sig = bytes(64)
-        r = _secp.secp256k1_schnorrsig_sign(
-            context, sig, msg, keypair, nonce_function, extra_data
-        )
-        if r == 0:
-            raise ValueError("Failed to sign")
-        return sig
+    pass
 
 
 # recoverable
 @locked
 def ecdsa_sign_recoverable(msg, secret, context=_secp.ctx):
-    if len(msg) != 32:
-        raise ValueError("Message should be 32 bytes long")
-    if len(secret) != 32:
-        raise ValueError("Secret key should be 32 bytes long")
-    sig = bytes(65)
-    r = _secp.secp256k1_ecdsa_sign_recoverable(context, sig, msg, secret, None, None)
-    if r == 0:
-        raise ValueError("Failed to sign")
-    return sig
+    pass
 
 
 @locked
 def ecdsa_recoverable_signature_serialize_compact(sig, context=_secp.ctx):
-    if len(sig) != 65:
-        raise ValueError("Recoverable signature should be 65 bytes long")
-    ser = bytes(64)
-    idx = bytes(1)
-    r = _secp.secp256k1_ecdsa_recoverable_signature_serialize_compact(
-        context, ser, idx, sig
-    )
-    if r == 0:
-        raise ValueError("Failed serializing der signature")
-    return ser, idx[0]
+    pass
 
 
 @locked
 def ecdsa_recoverable_signature_parse_compact(compact_sig, recid, context=_secp.ctx):
-    if len(compact_sig) != 64:
-        raise ValueError("Signature should be 64 bytes long")
-    sig = bytes(65)
-    r = _secp.secp256k1_ecdsa_recoverable_signature_parse_compact(
-        context, sig, compact_sig, recid
-    )
-    if r == 0:
-        raise ValueError("Failed parsing compact signature")
-    return sig
+    pass
 
 
 @locked
 def ecdsa_recoverable_signature_convert(sigin, context=_secp.ctx):
-    if len(sigin) != 65:
-        raise ValueError("Recoverable signature should be 65 bytes long")
-    sig = bytes(64)
-    r = _secp.secp256k1_ecdsa_recoverable_signature_convert(context, sig, sigin)
-    if r == 0:
-        raise ValueError("Failed converting signature")
-    return sig
+    pass
 
 
 @locked
 def ecdsa_recover(sig, msghash, context=_secp.ctx):
-    if len(sig) != 65:
-        raise ValueError("Recoverable signature should be 65 bytes long")
-    if len(msghash) != 32:
-        raise ValueError("Message should be 32 bytes long")
-    pub = bytes(64)
-    r = _secp.secp256k1_ecdsa_recover(context, pub, sig, msghash)
-    if r == 0:
-        raise ValueError("Failed to recover public key")
-    return pub
+    pass
 
 
 # zkp modules
@@ -883,13 +727,7 @@ def pedersen_commitment_parse(inp, context=_secp.ctx):
 
 @locked
 def pedersen_commitment_serialize(commit, context=_secp.ctx):
-    if len(commit) != 64:
-        raise ValueError("Commitment should be 64 bytes long")
-    sec = bytes(33)
-    r = _secp.secp256k1_pedersen_commitment_serialize(context, sec, commit)
-    if r == 0:
-        raise ValueError("Failed to serialize commitment")
-    return sec
+    pass
 
 
 @locked
@@ -909,32 +747,12 @@ def pedersen_commit(vbf, value, gen, context=_secp.ctx):
 def pedersen_blind_generator_blind_sum(
     values, gens, vbfs, num_inputs, context=_secp.ctx
 ):
-    vals = (c_uint64 * len(values))(*values)
-    vbf = bytes(vbfs[-1])
-    p = c_char_p(vbf)  # obtain a pointer of various types
-    address = cast(p, c_void_p).value
-
-    vbfs_joined = (c_char_p * len(vbfs))(*vbfs[:-1], address)
-    gens_joined = (c_char_p * len(gens))(*gens)
-    res = _secp.secp256k1_pedersen_blind_generator_blind_sum(
-        context, vals, gens_joined, vbfs_joined, len(values), num_inputs
-    )
-    if res == 0:
-        raise ValueError("Failed to get the last blinding factor.")
-    res = (c_char * 32).from_address(address).raw
-    if len(res) != 32:
-        raise ValueError("Blinding factor should be 32 bytes long")
-    return res
+    pass
 
 
 @locked
 def pedersen_verify_tally(ins, outs, context=_secp.ctx):
-    in_ptr = (c_char_p * len(ins))(*ins)
-    out_ptr = (c_char_p * len(outs))(*outs)
-    res = _secp.secp256k1_pedersen_verify_tally(
-        context, in_ptr, len(in_ptr), out_ptr, len(out_ptr)
-    )
-    return bool(res)
+    pass
 
 
 # generator
@@ -951,13 +769,7 @@ def generator_parse(inp, context=_secp.ctx):
 
 @locked
 def generator_generate(asset, context=_secp.ctx):
-    if len(asset) != 32:
-        raise ValueError("Asset should be 32 bytes long")
-    gen = bytes(64)
-    r = _secp.secp256k1_generator_generate(context, gen, asset)
-    if r == 0:
-        raise ValueError("Failed to generate generator")
-    return gen
+    pass
 
 
 @locked
@@ -975,12 +787,7 @@ def generator_generate_blinded(asset, abf, context=_secp.ctx):
 
 @locked
 def generator_serialize(generator, context=_secp.ctx):
-    if len(generator) != 64:
-        raise ValueError("Generator should be 64 bytes long")
-    sec = bytes(33)
-    if _secp.secp256k1_generator_serialize(context, sec, generator) == 0:
-        raise RuntimeError("Failed to serialize generator")
-    return sec
+    pass
 
 
 # rangeproof
@@ -1044,28 +851,7 @@ def rangeproof_rewind(
 def rangeproof_verify(
     proof, value_commitment, script_pubkey, generator, context=_secp.ctx
 ):
-    if len(generator) != 64:
-        raise ValueError("Generator should be 64 bytes long")
-    if len(value_commitment) != 64:
-        raise ValueError("Value commitment should be 64 bytes long")
-
-    pointer = POINTER(c_uint64)
-    min_value = pointer(c_uint64(0))
-    max_value = pointer(c_uint64(0))
-    res = _secp.secp256k1_rangeproof_verify(
-        context,
-        min_value,
-        max_value,
-        value_commitment,
-        proof,
-        len(proof),
-        script_pubkey,
-        len(script_pubkey),
-        generator,
-    )
-    if res != 1:
-        raise RuntimeError("Failed to verify the proof")
-    return min_value.contents.value, max_value.contents.value
+    pass
 
 
 @locked
@@ -1082,52 +868,12 @@ def rangeproof_sign(
     min_bits=52,
     context=_secp.ctx,
 ):
-    if value == 0:
-        min_value = 0
-    if len(gen) != 64:
-        raise ValueError("Generator should be 64 bytes long")
-    if len(nonce) != 32:
-        raise ValueError("Nonce should be 32 bytes long")
-    if len(value_commitment) != 64:
-        raise ValueError("Value commitment should be 64 bytes long")
-    if len(vbf) != 32:
-        raise ValueError("Value blinding factor should be 32 bytes long")
-    proof = bytes(5134)
-    pointer = POINTER(c_uint64)
-    prooflen = pointer(c_uint64(len(proof)))
-    res = _secp.secp256k1_rangeproof_sign(
-        context,
-        proof,
-        prooflen,
-        min_value,
-        value_commitment,
-        vbf,
-        nonce,
-        exp,
-        min_bits,
-        value,
-        message,
-        len(message),
-        extra,
-        len(extra),
-        gen,
-    )
-    if res != 1:
-        raise RuntimeError("Failed to generate the proof")
-    return bytes(proof[: prooflen.contents.value])
+    pass
 
 
 @locked
 def musig_pubkey_combine(*args, context=_secp.ctx):
-    pub = bytes(64)
-    # TODO: strange that behaviour is different from pubkey_combine...
-    pubkeys = b"".join(args)  # (c_char_p * len(args))(*args)
-    res = _secp.secp256k1_musig_pubkey_combine(
-        context, None, pub, None, pubkeys, len(args)
-    )
-    if res == 0:
-        raise ValueError("Failed to combine pubkeys")
-    return pub
+    pass
 
 
 # surjection proof
@@ -1135,75 +881,26 @@ def musig_pubkey_combine(*args, context=_secp.ctx):
 def surjectionproof_initialize(
     in_tags, out_tag, seed, tags_to_use=None, iterations=100, context=_secp.ctx
 ):
-    if tags_to_use is None:
-        tags_to_use = min(3, len(in_tags))
-    if seed is None:
-        seed = os.urandom(32)
-    proof = bytes(4 + 8 + 256 // 8 + 32 * 257)
-    pointer = POINTER(c_size_t)
-    input_index = pointer(c_size_t(0))
-    input_tags = b"".join(in_tags)
-    res = _secp.secp256k1_surjectionproof_initialize(
-        context,
-        proof,
-        input_index,
-        input_tags,
-        len(in_tags),
-        tags_to_use,
-        out_tag,
-        iterations,
-        seed,
-    )
-    if res == 0:
-        raise RuntimeError("Failed to initialize the proof")
-    return proof, input_index.contents.value
+    pass
 
 
 @locked
 def surjectionproof_generate(
     proof, in_idx, in_tags, out_tag, in_abf, out_abf, context=_secp.ctx
 ):
-    res = _secp.secp256k1_surjectionproof_generate(
-        context,
-        proof,
-        b"".join(in_tags),
-        len(in_tags),
-        out_tag,
-        in_idx,
-        in_abf,
-        out_abf,
-    )
-    if not res:
-        raise RuntimeError("Failed to generate surjection proof")
-    return proof
+    pass
 
 
 @locked
 def surjectionproof_verify(proof, in_tags, out_tag, context=_secp.ctx):
-    res = _secp.secp256k1_surjectionproof_verify(
-        context, proof, b"".join(in_tags), len(in_tags), out_tag
-    )
-    return bool(res)
+    pass
 
 
 @locked
 def surjectionproof_serialize(proof, context=_secp.ctx):
-    s = _secp.secp256k1_surjectionproof_serialized_size(context, proof)
-    b = bytes(s)
-    pointer = POINTER(c_size_t)
-    sz = pointer(c_size_t(s))
-    _secp.secp256k1_surjectionproof_serialize(context, b, sz, proof)
-    if s != sz.contents.value:
-        raise RuntimeError("Failed to serialize surjection proof - size mismatch")
-    return b
+    pass
 
 
 @locked
 def surjectionproof_parse(proof, context=_secp.ctx):
-    parsed_proof = bytes(4 + 8 + 256 // 8 + 32 * 257)
-    res = _secp.secp256k1_surjectionproof_parse(
-        context, parsed_proof, proof, len(proof)
-    )
-    if res == 0:
-        raise RuntimeError("Failed to parse surjection proof")
-    return parsed_proof
+    pass

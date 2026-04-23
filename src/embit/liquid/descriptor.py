@@ -19,7 +19,7 @@ class LDescriptor(Descriptor):
 
     @property
     def is_blinded(self):
-        return self.blinding_key is not None
+        pass
 
     def address(self, network=NETWORKS["liquidv1"]):
         sc = self.script_pubkey()
@@ -29,27 +29,18 @@ class LDescriptor(Descriptor):
         return address(sc, bkey, network)
 
     def derive(self, idx, branch_index=None):
-        d = super().derive(idx, branch_index)
-        if self.is_blinded:
-            blinding_key = self.blinding_key.derive(idx, branch_index)
-            d.blinding_key = blinding_key
-        return d
+        pass
 
     @property
     def is_slip77(self):
-        return self.is_blinded and self.blinding_key.slip77
+        pass
 
     @property
     def master_blinding_key(self):
-        if self.is_slip77:
-            return self.blinding_key.key.secret
+        pass
 
     def branch(self, branch_index=None):
-        d = super().branch(branch_index)
-        if self.is_blinded:
-            blinding_key = self.blinding_key.branch(branch_index)
-            d.blinding_key = blinding_key
-        return d
+        pass
 
     @classmethod
     def read_from(cls, s):
@@ -92,10 +83,7 @@ class LDescriptor(Descriptor):
         )
 
     def to_string(self, blinded=True):
-        res = super().to_string()
-        if self.is_blinded and blinded:
-            res = "blinded(%s,%s)" % (self.blinding_key, res)
-        return res
+        pass
 
 
 class BlindingKey(DescriptorBase):
@@ -104,26 +92,18 @@ class BlindingKey(DescriptorBase):
         self.slip77 = slip77
 
     def derive(self, idx, branch_index=None):
-        if self.slip77:
-            return self
-        else:
-            return type(self)(self.key.derive(idx, branch_index), self.slip77)
+        pass
 
     def branch(self, branch_index=None):
-        if self.slip77:
-            return self
-        else:
-            return type(self)(self.key.branch(branch_index), self.slip77)
+        pass
 
     @property
     def is_wildcard(self):
-        if not self.slip77:
-            return self.key.is_wildcard
+        pass
 
     @property
     def num_branches(self):
-        if not self.slip77:
-            return self.key.num_branches
+        pass
 
     def get_blinding_key(self, sc):
         if self.slip77:
@@ -164,10 +144,7 @@ class BlindingKey(DescriptorBase):
         return cls(key, slip77)
 
     def to_string(self):
-        if self.slip77:
-            return "slip77(%s)" % self.key
-        else:
-            return str(self.key)
+        pass
 
 
 class MuSigKey(DescriptorBase):
@@ -177,18 +154,18 @@ class MuSigKey(DescriptorBase):
         self._pubkey = None
 
     def derive(self, idx, branch_index=None):
-        return type(self)([k.derive(idx, branch_index) for k in self.keys])
+        pass
 
     def to_string(self):
-        return "musig(%s)" % (",".join([str(k) for k in self.keys]))
+        pass
 
     @property
     def is_wildcard(self):
-        return any([key.is_wildcard for key in self.keys])
+        pass
 
     @property
     def num_branches(self):
-        return max([k.num_branches for k in self.keys])
+        pass
 
     @classmethod
     def read_from(cls, s):
@@ -207,13 +184,11 @@ class MuSigKey(DescriptorBase):
 
     @property
     def is_private(self):
-        return all([k.is_private for k in self.keys])
+        pass
 
     @property
     def secret(self):
-        if self._secret is None:
-            self._secret = musig_combine_privs([k.secret for k in self.keys])
-        return self._secret
+        pass
 
     def sec(self):
         if self._pubkey is None:
@@ -224,33 +199,7 @@ class MuSigKey(DescriptorBase):
 
 
 def musig_combine_privs(privs, sort=True):
-    keys = [
-        [b"" + prv, secp256k1.ec_pubkey_serialize(secp256k1.ec_pubkey_create(prv))]
-        for prv in privs
-    ]
-    for karr in keys:
-        if karr[1][0] == 0x03:
-            secp256k1.ec_privkey_negate(karr[0])
-        # x only
-        karr[1] = karr[1][1:]
-    if sort:
-        keys = list(sorted(keys, key=lambda k: k[1]))
-    secs = [k[1] for k in keys]
-    ll = sha256(b"".join(secs))
-    coefs = [
-        tagged_hash("MuSig coefficient", ll + i.to_bytes(4, "little"))
-        for i in range(len(keys))
-    ]
-    # tweak them all
-    for i in range(len(keys)):
-        secp256k1.ec_privkey_tweak_mul(coefs[i], keys[i][0])
-    s = coefs[0]
-    for c in coefs[1:]:
-        s = secp256k1.ec_privkey_add(s, c)
-    pub = secp256k1.ec_pubkey_create(s)
-    if secp256k1.ec_pubkey_serialize(pub)[0] == 0x03:
-        secp256k1.ec_privkey_negate(s)
-    return s
+    pass
 
 
 def musig_combine_pubs(pubs, sort=True):

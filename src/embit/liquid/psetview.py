@@ -32,29 +32,15 @@ class GlobalLTransactionView(GlobalTransactionView):
 
     @property
     def num_vout_offset(self):
-        if self._num_vout_offset is None:
-            off = self.vin0_offset
-            self.stream.seek(off)
-            # skip vins
-            for i in range(self.num_vin):
-                off += self._skip_input()
-            self._num_vout_offset = off
-        return self._num_vout_offset
+        pass
 
     @property
     def num_vout(self):
-        if self._num_vout is None:
-            self.stream.seek(self.num_vout_offset)
-            self._num_vout = compact.read_from(self.stream)
-        return self._num_vout
+        pass
 
     @property
     def vout0_offset(self):
-        if self._vout0_offset is None:
-            self._vout0_offset = self.num_vout_offset + len(
-                compact.to_bytes(self.num_vout)
-            )
-        return self._vout0_offset
+        pass
 
     def vin(self, i):
         if i < 0 or i >= self.num_vin:
@@ -118,86 +104,31 @@ class PSETView(PSBTView):
 
     def clear_cache(self):
         # cache for digests
-        super().clear_cache()
-        self._hash_rangeproofs = None
-        self._hash_issuances = None
+        pass
 
     def vin(self, i, compress=None):
         return self.input(i, True).vin
 
     def blinded_vin(self, i, compress=None):
-        return self.input(i, compress).blinded_vin
+        pass
 
     def vout(self, i, compress=None):
         return self.output(i, compress=compress).vout
 
     def blinded_vout(self, i, compress=None):
-        return self.output(i, compress=compress).blinded_vout
+        pass
 
     def hash_issuances(self):
-        if self._hash_issuances is None:
-            h = hashlib.sha256()
-            for i in range(self.num_inputs):
-                inp = self.input(i, compress=True)
-                if inp.has_issuance:
-                    inp.asset_issuance.hash_to(h)
-                else:
-                    h.update(b"\x00")
-            self._hash_issuances = h.digest()
-        return self._hash_issuances
+        pass
 
     def _hash_to(self, h, l):
-        while l > 32:
-            h.update(self.stream.read(32))
-            l -= 32
-        h.update(self.stream.read(l))
+        pass
 
     def hash_rangeproofs(self):
-        if self._hash_rangeproofs is None:
-            h = hashlib.sha256()
-            for i in range(self.num_outputs):
-                off = self.seek_to_scope(self.num_inputs + i)
-                rangeproof_offset = self.seek_to_value(
-                    b"\xfc\x04pset\x04", from_current=True
-                )
-                if not rangeproof_offset:
-                    self.stream.seek(off)
-                    rangeproof_offset = self.seek_to_value(
-                        b"\xfc\x08elements\x04", from_current=True
-                    )
-                if not rangeproof_offset:
-                    h.update(b"\x00")
-                else:
-                    l = compact.read_from(self.stream)
-                    h.update(compact.to_bytes(l))
-                    self._hash_to(h, l)
-
-                self.stream.seek(off)
-                surj_proof_offset = self.seek_to_value(
-                    b"\xfc\x04pset\x05", from_current=True
-                )
-                if not surj_proof_offset:
-                    self.stream.seek(off)
-                    surj_proof_offset = self.seek_to_value(
-                        b"\xfc\x08elements\x05", from_current=True
-                    )
-                if not surj_proof_offset:
-                    h.update(b"\x00")
-                else:
-                    l = compact.read_from(self.stream)
-                    h.update(compact.to_bytes(l))
-                    self._hash_to(h, l)
-            self._hash_rangeproofs = h.digest()
-        return self._hash_rangeproofs
+        pass
 
     def hash_outputs(self):
-        if self._hash_outputs is None:
-            h = hashlib.sha256()
-            for i in range(self.num_outputs):
-                out = self.blinded_vout(i)
-                h.update(out.serialize())
-            self._hash_outputs = h.digest()
-        return self._hash_outputs
+        pass
 
     def sighash_segwit(
         self,
@@ -206,55 +137,7 @@ class PSETView(PSBTView):
         value,
         sighash=(LSIGHASH.ALL | LSIGHASH.RANGEPROOF),
     ):
-        if input_index < 0 or input_index >= self.num_inputs:
-            raise PSBTError("Invalid input index")
-        sh, anyonecanpay, hash_rangeproofs = LSIGHASH.check(sighash)
-        inp = self.blinded_vin(input_index, compress=True)
-        zero = b"\x00" * 32  # for sighashes
-        h = hashlib.sha256()
-        h.update(self.tx_version.to_bytes(4, "little"))
-        if anyonecanpay:
-            h.update(zero)
-        else:
-            h.update(hashlib.sha256(self.hash_prevouts()).digest())
-        if anyonecanpay or sh in [SIGHASH.NONE, SIGHASH.SINGLE]:
-            h.update(zero)
-        else:
-            h.update(hashlib.sha256(self.hash_sequence()).digest())
-        h.update(hashlib.sha256(self.hash_issuances()).digest())
-        h.update(bytes(reversed(inp.txid)))
-        h.update(inp.vout.to_bytes(4, "little"))
-        h.update(script_pubkey.serialize())
-        if isinstance(value, int):
-            h.update(b"\x01" + value.to_bytes(8, "big"))
-        else:
-            h.update(value)
-        h.update(inp.sequence.to_bytes(4, "little"))
-        if inp.has_issuance:
-            inp.asset_issuance.hash_to(h)
-        if not (sh in [SIGHASH.NONE, SIGHASH.SINGLE]):
-            h.update(hashlib.sha256(self.hash_outputs()).digest())
-            if hash_rangeproofs:
-                h.update(hashlib.sha256(self.hash_rangeproofs()).digest())
-        elif sh == SIGHASH.SINGLE and input_index < self.num_outputs:
-            h.update(
-                hashlib.sha256(
-                    hashlib.sha256(self.blinded_vout(input_index).serialize()).digest()
-                ).digest()
-            )
-            if hash_rangeproofs:
-                h.update(
-                    hashlib.sha256(
-                        hashlib.sha256(
-                            self.blinded_vout(input_index).witness.serialize()
-                        ).digest()
-                    ).digest()
-                )
-        else:
-            h.update(zero)
-        h.update(self.locktime.to_bytes(4, "little"))
-        h.update(sighash.to_bytes(4, "little"))
-        return hashlib.sha256(h.digest()).digest()
+        pass
 
     def sighash_legacy(self, input_index, script_pubkey, sighash=SIGHASH.ALL):
         raise NotImplementedError()

@@ -6,9 +6,7 @@ LABEL = b"SLIP-0077"
 
 
 def master_blinding_from_seed(seed):
-    root = hmac.new(DOMAIN, seed, digestmod="sha512").digest()
-    node = hmac.new(root[0:32], b"\x00" + LABEL, digestmod="sha512").digest()
-    return PrivateKey(node[32:])
+    pass
 
 
 def blinding_key(mbk, script_pubkey):
